@@ -68,6 +68,13 @@ class CACONSTS extends cStaticClass {
 	) - 1) / 6)
 
 	static NO_BOREDOM = -1
+	static CARB_V1_PREFIX = 'Carb-1-'
+	static get V1_LEN () {
+		return this.MAX_INPUTS + this.CARB_V1_PREFIX.length
+	}
+	static get CARB_V1_BASE64_LENGTH () {
+		return this.BASE64_LENGTH + this.CARB_V1_PREFIX.length
+	}
 }
 
 class GRID_INIT_TYPES extends cStaticClass {

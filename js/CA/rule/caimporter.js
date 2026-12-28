@@ -12,14 +12,17 @@ For licenses that allow for commercial use please contact cluck@chickenkatsu.co.
 // ###############################################################################
 // # Binary
 // ###############################################################################
-class cCARuleBinaryExporter {
+
+class cCARuleBinaryExporterV1 {
 	/**
+	 * exports the rule for a particular state
 	 *
 	 * @static
 	 * @param {*} poRule
 	 * @param {*} piState
 	 * @returns {string}
 	 */
+
 	static export (poRule, piState) {
 		cDebug.enter()
 		if (!cCommon.obj_is(
@@ -38,45 +41,59 @@ class cCARuleBinaryExporter {
 				i
 			)
 
+		sOut = CACONSTS.CARB_V1_PREFIX + sOut
 		cDebug.leave()
+
 		return sOut
+
+		// TODO: Add a versioned signature to the CA1 binary format and update the
+		// import/export paths to recognize it. This will be needed if CARBs are
+		// extended with per-pattern data such as state transitions, boredom, or
+		// interactions with other cells.
 	}
 }
 
 // ###############################################################################
 /**
  *
- * @class cCARuleBinaryImporter
+ * @class cCARuleBinaryImporterV1
  */
-class cCARuleBinaryImporter {
+class cCARuleBinaryImporterV1 {
 	/**
 	 *
 	 * @static
 	 * @param {*} psInput
 	 * @returns {*}
 	 */
-	static makeRule (psInput) {
+	static makeRule (psBinaryInput) {
 		cDebug.enter()
 
-		if (psInput.length < CACONSTS.MAX_INPUTS)
-			throw new eCAException(	`incorrect length binary input: ${psInput.length} should be ${CACONSTS.MAX_INPUTS}`)
+		if (typeof psBinaryInput !== 'string')
+			throw new eCAException('binary input must be a string')
 
-		if (psInput.length > CACONSTS.MAX_INPUTS)
-			psInput = psInput.slice(
-				0,
-				CACONSTS.MAX_INPUTS - 1
-			)
+		if (!psBinaryInput.startsWith(CACONSTS.CARB_V1_PREFIX))
+			throw new eCAException('binary input has an invalid or missing CARB v1 prefix')
 
-		// create  the rule
+		const sBits = psBinaryInput.slice(CACONSTS.CARB_V1_PREFIX.length)
+		if (sBits.length !== CACONSTS.MAX_INPUTS)
+			throw new eCAException(`incorrect length binary input: ${psBinaryInput.length} should be ${CACONSTS.V1_LEN}`)
+
+		if (!/^[01]+$/.test(sBits))
+			throw new eCAException('binary input must contain only 0 and 1 after the prefix')
+
+		// create the rule
 		const oRule = new cCARule()
 		oRule.neighbour_type = CA_NEIGHBOURS.eightway
 		oRule.has_state_transitions = false
 		for (let i = 1; i <= CACONSTS.MAX_INPUTS; i++) {
-			const ch = psInput.charAt(i - 1)
+			const ch = sBits.charAt(i - 1)
 			oRule.set_output(
 				CA_STATES.default_state,
 				i,
-				parseInt(ch)
+				parseInt(
+					ch,
+					10
+				)
 			)
 		}
 
@@ -98,9 +115,15 @@ class cCARuleRepeatBase64Importer {
 	static makeRule (psShort) {
 		cDebug.enter()
 
-		const sInput = psShort.trim()
+		let sInput = psShort.trim()
 		if (sInput.length == 0)
 			throw new eCAException('no input provided.')
+
+		// Accept a full prefixed CARB rule as well as an unprefixed repeat fragment.
+		if (sInput.startsWith(CACONSTS.CARB_V1_PREFIX))
+			sInput = sInput.slice(CACONSTS.CARB_V1_PREFIX.length)
+		if (sInput.length == 0)
+			throw new eCAException('no Base64 payload provided.')
 
 		if (!cConverterEncodings.isBase64(sInput))
 			throw new eCAException('input must be base64 string')
@@ -119,7 +142,7 @@ class cCARuleRepeatBase64Importer {
 			s64,
 			CACONSTS.MAX_INPUTS
 		)
-		const oRule = cCARuleBinaryImporter.makeRule(sBin)
+		const oRule = cCARuleBinaryImporterV1.makeRule(CACONSTS.CARB_V1_PREFIX + sBin)
 
 		cDebug.leave()
 		return oRule
@@ -129,9 +152,9 @@ class cCARuleRepeatBase64Importer {
 // ###############################################################################
 /**
  *
- * @class cCARuleBase64Exporter
+ * @class cCARuleBase64ExporterV1
  */
-class cCARuleBase64Exporter {
+class cCARuleBase64ExporterV1 {
 	//* ****************************************************************************
 	/**
 	 *
@@ -152,14 +175,21 @@ class cCARuleBase64Exporter {
 		if (piState > poRule.stateRules.length)
 			throw new eCAException('invalid state requested')
 
-		// a bit of a long way to go about it
-		const sBin = cCARuleBinaryExporter.export(
+		// for consistency build upon the existing binary export
+		const sCarb = cCARuleBinaryExporterV1.export(
 			poRule,
 			piState
-		) // convert rule to binary
-		const sOut = cSimpleBase64.toBase64(sBin) // convert binary to base64string
-		if (sOut.length !== CACONSTS.BASE64_LENGTH)
-			throw new eCAException('generated base64 is the wrong length')
+		)
+
+		if (!sCarb.startsWith(CACONSTS.CARB_V1_PREFIX))
+			throw new eCAException('binary export is missing the CARB v1 prefix')
+
+		// The existing Base64 rule format encodes only the 511 rule bits.
+		const sBin = sCarb.slice(CACONSTS.CARB_V1_PREFIX.length)
+		const s64 = cSimpleBase64.toBase64(sBin) // encode the 511 rule bits
+		if (s64.length !== CACONSTS.BASE64_LENGTH)
+			throw new eCAException('generated base64 payload is the wrong length')
+		const sOut = CACONSTS.CARB_V1_PREFIX + s64
 
 		cDebug.leave()
 		return sOut
@@ -169,9 +199,9 @@ class cCARuleBase64Exporter {
 // ###############################################################################
 /**
  *
- * @class cCARuleBase64Importer
+ * @class cCARuleBase64ImporterV1
  */
-class cCARuleBase64Importer {
+class cCARuleBase64ImporterV1 {
 	/**
 	 *
 	 * @static
@@ -181,17 +211,27 @@ class cCARuleBase64Importer {
 	static makeRule (ps64) {
 		cDebug.enter()
 
-		if (ps64.length < CACONSTS.BASE64_LENGTH)
-			throw new eCAException(`base64 not long enough, must be ${CACONSTS.BASE64_LENGTH} chars`)
+		if (typeof ps64 !== 'string')
+			throw new eCAException('base64 rule input must be a string')
 
-		if (!cConverterEncodings.isBase64(ps64))
-			throw new eCAException('input must be base64  string')
+		if (ps64.length > CACONSTS.CARB_V1_BASE64_LENGTH)
+			throw new eCAException(`base64 rule is too long: ${ps64.length} characters; expected at most ${CACONSTS.CARB_V1_BASE64_LENGTH}`)
+
+		if (!ps64.startsWith(CACONSTS.CARB_V1_PREFIX))
+			throw new eCAException('base64 rule has an invalid or missing prefix')
+
+		const s64 = ps64.slice(CACONSTS.CARB_V1_PREFIX.length)
+		if (s64.length !== CACONSTS.BASE64_LENGTH)
+			throw new eCAException(`incorrect Base64 payload length: ${s64.length} should be ${CACONSTS.BASE64_LENGTH}`)
+
+		if (!cConverterEncodings.isBase64(s64))
+			throw new eCAException('input must contain a Base64 payload')
 
 		const sBin = cSimpleBase64.toBinary(
-			ps64,
+			s64,
 			CACONSTS.MAX_INPUTS
 		)
-		const oRule = cCARuleBinaryImporter.makeRule(sBin)
+		const oRule = cCARuleBinaryImporterV1.makeRule(CACONSTS.CARB_V1_PREFIX + sBin)
 
 		cDebug.leave()
 		return oRule
@@ -282,7 +322,7 @@ class cCARuleObjExporter {
 		oExport.neighbour_type = poRule.neighbour_type
 		for (let iState = 1; iState <= poRule.stateRules.length; iState++) {
 			const oState = new cCAExportedState(iState)
-			oState.rule = cCARuleBase64Exporter.export(
+			oState.rule = cCARuleBase64ExporterV1.export(
 				poRule,
 				iState
 			)
@@ -316,139 +356,9 @@ class cCARuleObjImporter {
 		if (!cCAExportedRule.is_valid_obj(poObj))
 			throw new eCAException('import requires cCAExportedRule')
 
-		const oRule = cCARuleBase64Importer.makeRule(poObj.states[0].rule)
+		const oRule = cCARuleBase64ImporterV1.makeRule(poObj.states[0].rule)
 		oRule.neighbour_type = poObj.neighbour_type
 		oRule.boredom_count = poObj.boredom_count
-
-		cDebug.leave()
-		return oRule
-	}
-}
-
-// ###############################################################################
-// # Others
-// ###############################################################################
-class cCARuleMaker {
-	/**
-	 * @abstract
-	 * @static
-	 * @returns {cCARule}
-	 * @throws {Error} If not implemented by subclass.
-	 */
-	static makeRule () {
-		throw new Error('Abstract method `makeRule()` must be implemented.')
-	}
-}
-
-//* **************************************************************
-class cCaIdentityRule extends cCARuleMaker {
-	/**
-	 * @static
-	 * @override
-	 * @returns {cCARule}
-	 */
-	static makeRule () {
-		cDebug.enter()
-
-		const oRule = new cCARule()
-		oRule.neighbour_type = CA_NEIGHBOURS.eightway
-		oRule.has_state_transitions = false
-
-		for (let i = 1; i <= CACONSTS.MAX_INPUTS; i++) {
-			const iCentre = cCAIndexOps.get_value(
-				i,
-				CA_DIRECTIONS.centre
-			)
-			oRule.set_output(
-				CA_STATES.default_state,
-				i,
-				iCentre
-			)
-		}
-
-		cDebug.leave()
-		return oRule
-	}
-}
-
-//* **************************************************************
-class cCaRandomRule extends cCARuleMaker {
-	/**
-	 * @static
-	 * @override
-	 * @returns {cCARule}
-	 */
-	static makeRule () {
-		cDebug.enter()
-
-		const oRule = new cCARule()
-		oRule.neighbour_type = CA_NEIGHBOURS.eightway
-		oRule.has_state_transitions = false
-
-		for (let i = 1; i <= CACONSTS.MAX_INPUTS; i++) {
-			const iRnd = Math.floor(Math.random() * 1.99)
-			oRule.set_output(
-				CA_STATES.default_state,
-				i,
-				iRnd
-			)
-		}
-
-		cDebug.leave()
-		return oRule
-	}
-}
-
-// ###############################################################################
-class cCARuleWolfram1DImporter extends cCARuleMaker {
-	/**
-	 * @static
-	 * @override
-	 * @returns {cCARule}
-	 */
-	static makeRule (piRule) {
-		cDebug.enter()
-
-		if (isNaN(piRule))
-			throw new eCAException('rule must be a number.')
-
-		if (piRule < 1 || piRule > 256)
-			throw new eCAException('rule must be between 1 and 256')
-
-		// create an identity rule
-		const oRule = cCaIdentityRule.makeRule()
-
-		// create a wolfram lookup table
-		const aWolfram = new Array(8)
-		let i = 0
-		while (piRule > 0) {
-			aWolfram[i] = piRule && 1
-			i++
-			piRule >>>= 1
-		}
-
-		// make wolfram changes to the rule
-		// when the middle row is empty apply the wolfram rule to the row above
-		for (let iInput = 1; iInput <= CACONSTS.MAX_INPUTS; iInput++) {
-			const iCentreBits = cCAIndexOps.get_centre_bits(iInput)
-			if (iCentreBits == 0) {
-				const iNorthBits = cCAIndexOps.get_north_bits(iInput)
-				var iCentre
-				if (iNorthBits == 0)
-					iCentre = cCAIndexOps.get_value(
-						iInput,
-						CA_DIRECTIONS.centre
-					)
-				else
-					iCentre = aWolfram[iNorthBits]
-
-				oRule.set_output(
-					CA_STATES.default_state,
-					iInput,
-					iCentre
-				)
-			}
-		}
 
 		cDebug.leave()
 		return oRule

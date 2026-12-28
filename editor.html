@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html>
+
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,21 +12,22 @@
 	contact cluck@chickenkatsu.co.uk
 	// USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 	**************************************************************************-->
-	
+
 	<title>Cellular Automata explorer - editor</title>
 	<!-- 3rd party libraries (bean) -->
-	<script  src="https://cdnjs.cloudflare.com/ajax/libs/bean/1.0.15/bean.min.js"></script>
-	
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/bean/1.0.15/bean.min.js"></script>
+
 	<!-- 3rd party libraries (jquery) -->
-	<script  src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
-	<script  src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
-	<script  src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
-	<script  src="https://cdnjs.cloudflare.com/ajax/libs/jcanvas/23.0.0/umd/jcanvas.min.js"></script>
-	
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-cookie/1.4.1/jquery.cookie.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jcanvas/23.0.0/umd/jcanvas.min.js"></script>
+
 	<!-- 3rd party libraries (google visualisation) -->
-	<script  src="https://www.gstatic.com/charts/loader.js"></script>
-	
-	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+	<script src="https://www.gstatic.com/charts/loader.js"></script>
+
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+		integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
 
 	<!-- stylesheets -->
 	<link rel="stylesheet" href="css/ca.css">
@@ -41,24 +43,46 @@
 	<script src="js/CA/catypes.js"></script>
 	<script src="js/CA/caevent.js"></script>
 	<script src="js/CA/cacell.js"></script>
-	<script src="js/CA/carule.js"></script>
-	<script src="js/CA/caimporter.js"></script>
+	<script src="js/CA/rule/carule.js"></script>
+	<script src="js/CA/rule/caimporter.js"></script>
 	<script src="js/CA/caindex.js"></script>
-		
+
 	<!-- widgets for page -->
 	<script src="js/widgets/editor/caeditor.js"></script>
 </head>
+
 <body class="p-3">
 	<h2>Cellular Automata JS Editor</h2>
 	<div id="editor"></div>
+	<DIV id="infopanel" class="card shadow-sm mt-3">
+		<header class="card-header bg-warning-subtle">
+			<h3>Information</h3>
+		</header>
+		<div class="card-body">
+			<ul>
+				<li>for documentation see <a href="https://github.com/open768/CA/blob/master/%5Bdoc%5D"
+						target="_new">this document</a>
+				<li>we're on <a href="https://github.com/open768/CA">Github</a>
+				<li>for more CA rules see <a target="mcell"
+						href="http://psoup.math.wisc.edu/mcell/ca_rules.html">http://psoup.math.wisc.edu/mcell/ca_rules.html</a>
+			</ul>
+		</div>
+		<footer class="card-footer bg-body border-primary">
+			<a href="https://www.chickenkatsu.co.uk" target="_blank"><img
+					src="https://www.chickenkatsu.co.uk/images/chicken_icon.png" border="0"> We are Chicken Katsu </a>
+		</footer>
+	</DIV>
 
-	<script >
-	function onJqueryLoad(){
-		$("#editor").caeditor();
-	}
-	$(onJqueryLoad);
+	<script>
+		function onJqueryLoad() {
+			$("#editor").caeditor();
+		}
+		$(onJqueryLoad);
 	</script>
 
-	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+		integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+		crossorigin="anonymous"></script>
 </body>
+
 </html>

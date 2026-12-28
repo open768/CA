@@ -215,12 +215,18 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 	_render () {
 		const oElement = this.element
 
-		oElement.addClass('card')
+		oElement.removeClass('card')
 
-		let oDiv, sID
+		let oDiv, sID, oCard
 
 		// -------------------------------------------------------------------
-		// status window
+		// status and rule entry card
+		oCard = $(
+			'<div>',
+			{
+				class: 'card mb-3'
+			}
+		)
 		sID = cJquery.child_ID(
 			oElement,
 			cCAWidgetTypes.IDs.STATUS
@@ -232,7 +238,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			}
 		)
 		oDiv.append('??')
-		oElement.append(oDiv)
+		oCard.append(oDiv)
 
 		// -------------------------------------------------------------------
 		// rule box
@@ -250,10 +256,13 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			'<TEXTAREA>',
 			{
 				ID: sID,
-				rows: 5,
-				cols: 80,
-				class: 'form-control font-monospace mb-2',
-				title: 'enter the base64 rule here'
+				rows: 1,
+				cols: 100,
+				wrap: 'off',
+				class: 'form-control font-monospace mb-1',
+				style: 'resize: none; white-space: pre; overflow-x: auto; overflow-y: hidden;',
+				title: 'paste a CARB rule here',
+				placeholder: 'Paste a CARB rule here (starts with Carb-1-)'
 			}
 		)
 		oBox.keyup(() => this.onRuleInputKeyUp())
@@ -269,12 +278,17 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 		).text('Apply rule')
 		oButton.click(() => this.onSetRuleClick())
 		oDiv.append(oButton)
-		oElement.append(oDiv)
-		oElement.append('<hr>')
+		oCard.append(oDiv)
+		oElement.append(oCard)
 
 		// -------------------------------------------------------------------
-		// panel for description
-
+		// rule widgets card
+		oCard = $(
+			'<div>',
+			{
+				class: 'card mb-3'
+			}
+		)
 		oDiv = $(
 			'<DIV>',
 			{
@@ -282,7 +296,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			}
 		)
 		oDiv.append('Rule Widgets')
-		oElement.append(oDiv)
+		oCard.append(oDiv)
 
 		oDiv = $(
 			'<DIV>',
@@ -293,7 +307,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 		oDiv.append(
 			'input configurations below show the output for a particular configuration of a cell and its neighbours. Those highlighted in blue will output 1 (alive) otherwise 0 (dead). Click to change'
 		)
-		oElement.append(oDiv)
+		oCard.append(oDiv)
 
 		// -------------------------------------------------------------------
 		// individual widgets that can be clicked
@@ -307,11 +321,17 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 				class: 'card-body', id: sID
 			}
 		)
-		oElement.append(oDiv)
-		oElement.append('<hr>')
+		oCard.append(oDiv)
+		oElement.append(oCard)
 
 		// -------------------------------------------------------------------
 		// rule controls
+		oCard = $(
+			'<div>',
+			{
+				class: 'card mb-3'
+			}
+		)
 		oDiv = $(
 			'<DIV>',
 			{
@@ -319,7 +339,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			}
 		)
 		oDiv.append('Rule Controls')
-		oElement.append(oDiv)
+		oCard.append(oDiv)
 
 		oDiv = $(
 			'<DIV>',
@@ -421,10 +441,16 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 		oDiv.append(oOutSelect)
 
 		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-		oButton = $('<button>', { type: 'button', class: 'btn btn-primary' }).append('Apply')
+		oButton = $(
+			'<button>',
+			{
+				type: 'button', class: 'btn btn-primary'
+			}
+		).append('Apply')
 		oDiv.append(oButton)
 		oButton.click(() => this.onNeighbourRuleClick())
-		oElement.append(oDiv)
+		oCard.append(oDiv)
+		oElement.append(oCard)
 	}
 
 	//* ****************************************************************
@@ -476,7 +502,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 	//* ************************************************************
 	_set_identity_rule () {
 		const oRule = cCaIdentityRule.makeRule()
-		const s64 = cCARuleBase64Exporter.export(
+		const s64 = cCARuleBase64ExporterV1.export(
 			oRule,
 			CA_STATES.default_state
 		)
@@ -506,7 +532,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 		}
 
 		try {
-			this.rule = cCARuleBase64Importer.makeRule(psText)
+			this.rule = cCARuleBase64ImporterV1.makeRule(psText)
 			this._set_base64Rule(psText)
 			this.onSetRuleClick()
 			this._set_status('rule loaded from clipboard')
@@ -525,7 +551,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			cCAWidgetTypes.IDs.RULE
 		)
 		try {
-			this.rule = cCARuleBase64Importer.makeRule(oTextArea.val())
+			this.rule = cCARuleBase64ImporterV1.makeRule(oTextArea.val())
 			this._add_edit_widgets()
 		} catch (e) {
 			console.error(e.stack || e)
@@ -543,7 +569,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 				poData.index,
 				poData.value
 			)
-			const s64 = cCARuleBase64Exporter.export(
+			const s64 = cCARuleBase64ExporterV1.export(
 				oRule,
 				CA_STATES.default_state
 			)
@@ -561,7 +587,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			cCAWidgetTypes.IDs.RULE
 		)
 		const sText = oTextArea.val()
-		const iDiff = CACONSTS.BASE64_LENGTH - sText.length
+		const iDiff = CACONSTS.CARB_V1_BASE64_LENGTH - sText.length
 
 		this._set_status(iDiff + ' chars remaining')
 	}
@@ -599,7 +625,7 @@ class cCAEditorWidget extends cJQueryWidgetClass {
 			iCount,
 			iValue
 		)
-		const s64 = cCARuleBase64Exporter.export(
+		const s64 = cCARuleBase64ExporterV1.export(
 			oRule,
 			CA_STATES.default_state
 		)

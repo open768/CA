@@ -485,7 +485,7 @@ class cCAControlsL extends cJQueryWidgetClass {
 					break
 
 				case CARULE_TYPES.base64:
-					oRule = cCARuleBase64Importer.makeRule(oTextArea.val())
+					oRule = cCARuleBase64ImporterV1.makeRule(oTextArea.val())
 
 					// set the boredom if chosen
 					var oBoredomList = cJquery.get_child(
@@ -532,7 +532,7 @@ class cCAControlsL extends cJQueryWidgetClass {
 			const iSelected = parseInt(sSelected)
 			if (iSelected == CARULE_TYPES.base64) {
 				const sText = oTextArea.val()
-				const iDiff = CACONSTS.BASE64_LENGTH - sText.length
+				const iDiff = CACONSTS.CARB_V1_BASE64_LENGTH - sText.length
 				this._set_status(iDiff + ' chars remaining')
 			}
 		}
@@ -592,7 +592,7 @@ class cCAControlsL extends cJQueryWidgetClass {
 		const oElement = this.element
 
 		// convert to base64
-		const s64 = cCARuleBase64Exporter.export(
+		const s64 = cCARuleBase64ExporterV1.export(
 			poRule,
 			CA_STATES.default_state
 		)
