@@ -75,7 +75,6 @@
 		//cDebug.on(cDebugTypes.levels.extra)		//turn on debugging
 		function onJqueryLoad() {
 			cSecrets.add_googletag()
-			$("#machine").caindex({ name: "caexplore" });		//main UI is in here
 		}
 		$(onJqueryLoad);
 	</script>
@@ -85,7 +84,7 @@
 			<h3>Cellular Automata Explorer</h3>
 		</header>
 		<div class="card-body">
-			<div id="machine">Loading Machine</div>
+			<ca-index id="machine" name="caexplore">Loading Machine</ca-index>
 		</div>
 	</div>
 

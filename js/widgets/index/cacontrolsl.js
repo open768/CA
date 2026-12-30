@@ -1,12 +1,13 @@
 'use strict'
 /**************************************************************************
 Copyright (C) Chicken Katsu 2013-2026
-This code is protected by copyright under the terms of the
+This code is protected by the terms of the
 Creative Commons Attribution 4.0 International License
 https://creativecommons.org/licenses/by/4.0/legalcode
 For licenses that allow for commercial use please contact cluck@chickenkatsu.co.uk
 // USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 **************************************************************************/
+
 const LEFT_CTRL_IDS = {
 	rule_text_ID: 'txi',
 	rule_type_id: 'tyi',
@@ -17,659 +18,494 @@ const LEFT_CTRL_IDS = {
 	random_ID: 'rni'
 }
 
-// %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-//* this could be broken down into smaller widgets
-class cCAControlsL extends cJQueryWidgetClass {
-	/** @type cCAGrid */ grid = null
-	/** @type cCARule */ rule = null
-	/** @type string */ base_name = null
+class cCAControlsL extends HTMLElement {
+	/** @type {cCAGrid|null} */ grid = null
+	/** @type {cCARule|null} */ rule = null
+	/** @type {string|null} */ base_name = null
 
-	// #################################################################
-	// # Constructor
-	// #################################################################`
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.base_name = this.getAttribute('base-name')
+		if (!this.base_name)
+			throw new Error('base name not provided')
+
 		cDebug.enter()
-
-		const oElement = this.element
-		this.base_name = poOptions.base_name
-
-		// set basic stuff
-		oElement.addClass('card')
-		oElement.addClass('CAControls')
-
-		// put something in the widget
+		this.classList.add(
+			'card',
+			'CAControls'
+		)
 		this._init()
-
-		// subscribe to CA Events
 		cCARuleEvent.subscribe(
 			this.base_name,
 			[cCARuleEvent.actions.update_rule],
-			poEvent => this._onRuleEvent(poEvent)
+			event => this._onRuleEvent(event)
 		)
+		cDebug.leave()
 	}
 
-	// #################################################################
-	// # Initialise
-	// #################################################################`
+	_id (suffix) {
+		return `${this.id}${suffix}`
+	}
+
 	_init () {
-		let oHeader, oContent, sID
-
-		const oElement = this.element
-		/** @type cCAControlsL */
-
-		// --rules widgets-------------------------------------------------
-		oHeader = $(
-			'<DIV>',
+		const header = $(
+			'<div>',
 			{
-				class: 'card-header py-1 px-2 d-flex flex-wrap align-items-center gap-2'
+				class: 'card-header ca-controls-left-header'
 			}
-		)
-		{
-			oHeader.append('<SPAN>Rule</SPAN>')
+		)[0]
+		const heading = $('<span>')[0]
+		heading.textContent = 'Rule'
+		header.append(heading)
 
-			sID = cJquery.child_ID(
-				oElement,
-				LEFT_CTRL_IDS.status_ID
-			)
-			const oSpan = $(
-				'<SPAN>',
-				{
-					id: sID,
-					class: 'small text-body-secondary',
-					'aria-live': 'polite'
-				}
-			).html(' ??') // STATUS div
-			oHeader.append(oSpan)
+		const status = $(
+			'<span>',
+			{
+				id: this._id(LEFT_CTRL_IDS.status_ID),
+				class: 'small text-body-secondary',
+				'aria-live': 'polite'
+			}
+		)[0]
+		status.textContent = ' ??'
+		header.append(status)
 
-			oElement.append(oHeader)
-		}
-
-		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-		oContent = $(
-			'<DIV>',
+		const content = $(
+			'<div>',
 			{
 				class: 'card-body p-2'
 			}
+		)[0]
+		this._init_presets(content)
+		this._init_repeater(content)
+		this._init_ruleentry(content)
+		this._init_boredom(content)
+		this.replaceChildren(
+			header,
+			content
 		)
-		{
-			this._init_presets(oContent)
-			this._init_repeater(oContent)
-			this._init_ruleentry(oContent)
-			this._init_boredom(oContent)
-		}
-
-		oElement.append(oContent)
 	}
 
-	//* ****************************************************************************
-	_init_boredom (poContent) {
-		const oElement = this.element
-
-		// ---------------- section
-		const oSection = $(
-			'<DIV>',
+	_init_boredom (content) {
+		const section = $(
+			'<div>',
 			{
 				class: 'border-top pt-2'
 			}
-		)
-		poContent.append(oSection)
-
-		// ---------------- label
-		const sID = cJquery.child_ID(
-			oElement,
-			LEFT_CTRL_IDS.boredom_ID
-		)
-		const oLabel = $(
-			'<LABEL>',
+		)[0]
+		const id = this._id(LEFT_CTRL_IDS.boredom_ID)
+		const label = $(
+			'<label>',
 			{
-				for: sID,
+				for: id,
 				class: 'form-label'
 			}
-		)
-		oLabel.append('Boredom')
-		oSection.append(oLabel)
+		)[0]
+		label.textContent = 'Boredom'
+		section.append(label)
 
-		// ---------------- selector
-		const oSelect = $(
-			'<SELECT>',
+		const select = $(
+			'<select>',
 			{
-				id: sID,
+				id,
 				class: 'form-select',
 				title: 'how many times will a cell see the same neighbourhood before it gets bored and flips',
 				disabled: true
 			}
-		)
-		oSelect.append($(
+		)[0]
+		const placeholder = $(
 			'<option>',
 			{
-				selected: 1, disabled: 1
+				selected: true,
+				disabled: true
 			}
-		).append('Select'))
-		oSelect.append($(
+		)[0]
+		placeholder.textContent = 'Select'
+		select.append(placeholder)
+		const no_boredom = $(
 			'<option>',
 			{
 				value: CACONSTS.NO_BOREDOM
 			}
-		).append('Never'))
-		for (var i = 2; i < 10; i++)
-			oSelect.append($(
+		)[0]
+		no_boredom.textContent = 'Never'
+		select.append(no_boredom)
+		for (let i = 2; i < 10; i++) {
+			const option = $(
 				'<option>',
 				{
 					value: i
 				}
-			).append(i + ' times'))
+			)[0]
+			option.textContent = `${i} times`
+			select.append(option)
+		}
 
-		for (var i = 10; i <= 100; i += 10)
-			oSelect.append($(
+		for (let i = 10; i <= 100; i += 10) {
+			const option = $(
 				'<option>',
 				{
 					value: i
 				}
-			).append(i + ' times'))
+			)[0]
+			option.textContent = `${i} times`
+			select.append(option)
+		}
 
-		oSection.append(oSelect)
-		oSelect.on(
+		select.addEventListener(
 			'change',
 			() => this._onSetRuleClick()
 		)
+		section.append(select)
+		content.append(section)
 	}
 
-	//* ****************************************************************************
-	_init_ruleentry (poContent) {
-		const oElement = this.element
-
-		// ---------------- section
-		const oSection = $(
-			'<DIV>',
+	_init_ruleentry (content) {
+		const section = $(
+			'<div>',
 			{
 				class: 'border-top pt-2 mb-2'
 			}
-		)
-		poContent.append(oSection)
-
-		// ---------------- textbox
-		let sID = cJquery.child_ID(
-			oElement,
-			LEFT_CTRL_IDS.rule_text_ID
-		)
-		let oLabel = $(
-			'<LABEL>',
+		)[0]
+		let id = this._id(LEFT_CTRL_IDS.rule_text_ID)
+		const rule_label = $(
+			'<label>',
 			{
-				for: sID,
+				for: id,
 				class: 'form-label'
 			}
-		)
-		oLabel.append('Rule')
-		oSection.append(oLabel)
+		)[0]
+		rule_label.textContent = 'Rule'
+		section.append(rule_label)
 
-		const oBox = $(
-			'<TEXTAREA>',
+		const textarea = $(
+			'<textarea>',
 			{
-				ID: sID,
+				id,
 				class: 'form-control font-monospace mb-2',
 				rows: 4,
 				title: 'enter the rule here'
 			}
-		)
-		oBox.on(
+		)[0]
+		textarea.addEventListener(
 			'input',
 			() => this._onTextareaChange()
 		)
-		oSection.append(oBox)
+		section.append(textarea)
 
-		// -------------- controls
-		sID = cJquery.child_ID(
-			oElement,
-			LEFT_CTRL_IDS.rule_type_id
-		)
-		oLabel = $(
-			'<LABEL>',
+		id = this._id(LEFT_CTRL_IDS.rule_type_id)
+		const type_label = $(
+			'<label>',
 			{
-				for: sID,
+				for: id,
 				class: 'form-label'
 			}
-		)
-		oLabel.append('Rule type')
-		oSection.append(oLabel)
-
-		const oControls = $(
-			'<DIV>',
+		)[0]
+		type_label.textContent = 'Rule type'
+		section.append(type_label)
+		const controls = $(
+			'<div>',
 			{
 				class: 'input-group'
 			}
-		)
-		oSection.append(oControls)
-
-		const oSelect = $(
-			'<SELECT>',
+		)[0]
+		const select = $(
+			'<select>',
 			{
-				id: sID,
+				id,
 				class: 'form-select',
 				title: 'choose the rule type to enter in the box above'
 			}
-		)
-		oSelect.append($(
+		)[0]
+		const type_placeholder = $(
 			'<option>',
 			{
-				selected: 1, disabled: 1, value: -1
+				selected: true,
+				disabled: true,
+				value: -1
 			}
-		).append('Rule Type'))
-		oSelect.append($(
+		)[0]
+		type_placeholder.textContent = 'Rule Type'
+		select.append(type_placeholder)
+		const base64_option = $(
 			'<option>',
 			{
 				value: CARULE_TYPES.base64
 			}
-		).append('base64'))
-		oSelect.append($(
+		)[0]
+		base64_option.textContent = 'base64'
+		select.append(base64_option)
+		const life_option = $(
 			'<option>',
 			{
 				value: CARULE_TYPES.life
 			}
-		).append('life'))
-		oSelect.append($(
+		)[0]
+		life_option.textContent = 'life'
+		select.append(life_option)
+		const wolfram_option = $(
 			'<option>',
 			{
 				value: CARULE_TYPES.wolfram1d
 			}
-		).append('wolfram'))
-		oControls.append(oSelect)
+		)[0]
+		wolfram_option.textContent = 'wolfram'
+		select.append(wolfram_option)
+		controls.append(select)
 
-		const oButton = $(
+		const button = $(
 			'<button>',
 			{
 				type: 'button',
 				class: 'btn btn-primary',
 				title: 'use the rule entered in the box above'
 			}
+		)[0]
+		button.textContent = 'Apply'
+		button.addEventListener(
+			'click',
+			() => this._onSetRuleClick()
 		)
-		oButton.append('Apply')
-		oButton.click(() => this._onSetRuleClick())
-		oControls.append(oButton)
+		controls.append(button)
+		section.append(controls)
+		content.append(section)
 	}
 
-	//* ****************************************************************************
-	_init_repeater (poContent) {
-		const oElement = this.element
-
-		// ---------------- section
-		const oSection = $(
-			'<DIV>',
+	_init_repeater (content) {
+		const section = $(
+			'<div>',
 			{
 				class: 'border-top pt-2 mb-2'
 			}
-		)
-		poContent.append(oSection)
-
-		// ---------------- label
-		const sID = cJquery.child_ID(
-			oElement,
-			LEFT_CTRL_IDS.repeater_ID
-		)
-		const oLabel = $(
-			'<LABEL>',
+		)[0]
+		const id = this._id(LEFT_CTRL_IDS.repeater_ID)
+		const label = $(
+			'<label>',
 			{
-				for: sID,
+				for: id,
 				class: 'form-label'
 			}
-		)
-		oLabel.append('Word repeater')
-		oSection.append(oLabel)
-
-		// ---------------- input group
-		const oControls = $(
-			'<DIV>',
+		)[0]
+		label.textContent = 'Word repeater'
+		section.append(label)
+		const controls = $(
+			'<div>',
 			{
 				class: 'input-group'
 			}
-		)
-		oSection.append(oControls)
-
-		// ---------------- textbox
-		const oInput = $(
-			'<INPUT>',
+		)[0]
+		const input = $(
+			'<input>',
 			{
 				type: 'text',
-				id: sID,
+				id,
 				class: 'form-control',
 				title: 'put anything in this box - eg your name'
 			}
-		)
-		oControls.append(oInput)
-
-		// ---------------- button
-		const oButton = $(
+		)[0]
+		controls.append(input)
+		const button = $(
 			'<button>',
 			{
 				type: 'button',
 				class: 'btn btn-outline-primary',
 				title: 'creates a rule from the word in the box'
 			}
+		)[0]
+		button.textContent = 'Generate'
+		button.addEventListener(
+			'click',
+			() => this._onSetRepeaterClick()
 		)
-		oButton.append('Generate')
-		oButton.click(() => this._onSetRepeaterClick())
-
-		oControls.append(oButton)
+		controls.append(button)
+		section.append(controls)
+		content.append(section)
 	}
 
-	//* ****************************************************************************
-	_init_presets (poContent) {
-		const oElement = this.element
-
-		// ---------------- section
-		const oSection = $(
-			'<DIV>',
+	_init_presets (content) {
+		const section = $(
+			'<div>',
 			{
 				class: 'mb-2'
 			}
-		)
-		poContent.append(oSection)
-
-		// ---------------- label
-		const sID = cJquery.child_ID(
-			oElement,
-			LEFT_CTRL_IDS.preset_ID
-		)
-		const oLabel = $(
-			'<LABEL>',
+		)[0]
+		const id = this._id(LEFT_CTRL_IDS.preset_ID)
+		const label = $(
+			'<label>',
 			{
-				for: sID,
+				for: id,
 				class: 'form-label'
 			}
-		)
-		oLabel.append('Rule presets')
-		oSection.append(oLabel)
-
-		// ---------------- selector
-		const oSelect = $(
-			'<SELECT>',
+		)[0]
+		label.textContent = 'Rule presets'
+		section.append(label)
+		const select = $(
+			'<select>',
 			{
-				id: sID,
+				id,
 				class: 'form-select',
 				title: 'pick a preset rule'
 			}
-		)
-		this._populate_presets(oSelect)
-		oSection.append(oSelect)
-
-		oSelect.on(
+		)[0]
+		this._populate_presets(select)
+		select.addEventListener(
 			'change',
-			poEvent => this._onPresetsClick(poEvent)
+			event => this._onPresetsClick(event)
 		)
+		section.append(select)
+		content.append(section)
 	}
 
-	// #################################################################
-	// # EVENTS
-	// #################################################################`
-	_onRuleEvent (poEvent) {
+	_onRuleEvent (event) {
 		cDebug.enter()
-		switch (poEvent.action) {
+		switch (event.action) {
 			case cCARuleEvent.actions.update_rule:
 				cDebug.write('update_rule')
-				var oRule = poEvent.data
-				this._update_rule_text(oRule)
+				this._update_rule_text(event.data)
 				break
 		}
 
 		cDebug.leave()
 	}
 
-	// #################################################################
-	// # callbacks
-	// #################################################################`
 	_onSetRepeaterClick () {
-		const oElement = this.element
-
-		const oInput = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.repeater_ID
-		)
-		const sInput = oInput.val().trim()
-		if (sInput === '') {
+		const input = this.querySelector(`#${this._id(LEFT_CTRL_IDS.repeater_ID)}`)
+		const value = input.value.trim()
+		if (value === '') {
 			alert('empty input string :-(')
 			return
 		}
 
 		try {
-			const oRule = cCARuleRepeatBase64Importer.makeRule(sInput)
-			this._update_rule_text(oRule)
-		} catch (e) {
-			alert(`something went wrong:\n${e.message}`)
+			const rule = cCARuleRepeatBase64Importer.makeRule(value)
+			this._update_rule_text(rule)
+		} catch (error) {
+			alert(`something went wrong:\n${error.message}`)
 		}
 	}
 
-	//* ***************************************************************************
 	_onSetRuleClick () {
-		const oElement = this.element
-
-		const oTextArea = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_text_ID
-		)
-		const oRuleTypeSelect = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_type_id
-		)
-
-		if (!oRuleTypeSelect.val()) {
+		const textarea = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`)
+		const rule_type_select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`)
+		if (!rule_type_select.value) {
 			alert('choose a rule type to import')
 			return
 		}
 
-		// enable the boredom selector
-		const oBoredomSelect = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.boredom_ID
-		)
-		oBoredomSelect.prop(
-			'disabled',
-			false
-		)
-
-		// parse the rule based on the type selected
-		const iSelected = parseInt(oRuleTypeSelect.val())
-		/** @type {cCARule} */ let oRule
+		const boredom_select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.boredom_ID)}`)
+		boredom_select.disabled = false
+		const selected = parseInt(rule_type_select.value)
+		/** @type {cCARule} */ let rule
 		try {
-			switch (iSelected) {
+			switch (selected) {
 				case CARULE_TYPES.life:
-					oRule = cCARuleLifeImporter.makeRule(oTextArea.val())
-					this._update_rule_text(oRule)
+					rule = cCARuleLifeImporter.makeRule(textarea.value)
+					this._update_rule_text(rule)
 					break
 
 				case CARULE_TYPES.wolfram1d:
-					oRule = cCARuleWolfram1DImporter.makeRule(oTextArea.val())
-					this._update_rule_text(oRule)
+					rule = cCARuleWolfram1DImporter.makeRule(textarea.value)
+					this._update_rule_text(rule)
 					break
 
 				case CARULE_TYPES.base64:
-					oRule = cCARuleBase64ImporterV1.makeRule(oTextArea.val())
-
-					// set the boredom if chosen
-					var oBoredomList = cJquery.get_child(
-						oElement,
-						LEFT_CTRL_IDS.boredom_ID
-					)
-					if (!isNaN(oBoredomList.val()))
-						oRule.boredom_count = oBoredomList.val()
+					rule = cCARuleBase64ImporterV1.makeRule(textarea.value)
+					if (!isNaN(boredom_select.value))
+						rule.boredom_count = boredom_select.value
 					else
-						oRule.boredom_count = CACONSTS.NO_BOREDOM
+						rule.boredom_count = CACONSTS.NO_BOREDOM
 
-					// inform subscribers
 					cCARuleEvent.fire_event(
 						this.base_name,
 						cCARuleEvent.actions.set_rule,
-						oRule
+						rule
 					)
-
 					break
 
 				default:
 					throw new eCAException('unknown rule type')
 			}
-		} catch (e) {
-			alert(`something went wrong:\n${e.message}`)
-			throw e
+		} catch (error) {
+			alert(`something went wrong:\n${error.message}`)
+			throw error
 		}
 	}
 
-	//* ***************************************************************************
 	_onTextareaChange () {
-		const oElement = this.element
-
-		const oTextArea = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_text_ID
-		)
-		const oSelect = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_type_id
-		)
-		const sSelected = oSelect.val()
-		if (sSelected) {
-			const iSelected = parseInt(sSelected)
-			if (iSelected == CARULE_TYPES.base64) {
-				const sText = oTextArea.val()
-				const iDiff = CACONSTS.CARB_V1_BASE64_LENGTH - sText.length
-				this._set_status(iDiff + ' chars remaining')
-			}
+		const textarea = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`)
+		const select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`)
+		if (select.value && parseInt(select.value) === CARULE_TYPES.base64) {
+			const difference = CACONSTS.CARB_V1_BASE64_LENGTH - textarea.value.length
+			this._set_status(`${difference} chars remaining`)
 		}
 	}
 
-	//* ***************************************************************************
-	_onPresetsClick (poEvent) {
-		const oElement = this.element
-
-		const oTextArea = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_text_ID
-		)
-		const oRulesSelect = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_type_id
-		)
-
-		const sPreset = $(poEvent.target).val()
-		if (!sPreset)
+	_onPresetsClick (event) {
+		const textarea = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`)
+		const rule_type_select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`)
+		const preset = event.target.value
+		if (!preset)
 			return
 
-		if (sPreset === LEFT_CTRL_IDS.random_ID) {
-			const oRule = cCaRandomRule.makeRule()
-			this._update_rule_text(oRule)
-		} else {
-			const oRuleJson = JSON.parse(sPreset)
-
-			switch (oRuleJson.type) {
+		if (preset === LEFT_CTRL_IDS.random_ID)
+			this._update_rule_text(cCaRandomRule.makeRule())
+		else {
+			const rule_json = JSON.parse(preset)
+			switch (rule_json.type) {
 				case CARULE_TYPES.life:
-					oTextArea.val(oRuleJson.rule)
-					oRulesSelect.val(CARULE_TYPES.life)
+					textarea.value = rule_json.rule
+					rule_type_select.value = CARULE_TYPES.life
 					this._onSetRuleClick()
 					break
 
 				default:
-					alert(`unknown rule type: ${oRuleJson.type}`)
+					alert(`unknown rule type: ${rule_json.type}`)
 					throw new eCAException('not implemented')
 			}
 		}
 	}
 
-	// #################################################################
-	// # privates
-	// #################################################################`
-	_set_status (psText) {
-		const oElement = this.element
-		const oSpan = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.status_ID
-		)
-		oSpan.html(psText)
+	_set_status (text) {
+		this.querySelector(`#${this._id(LEFT_CTRL_IDS.status_ID)}`).textContent = text
 	}
 
-	//* ***************************************************************************
-	_update_rule_text (poRule) {
-		const oElement = this.element
-
-		// convert to base64
-		const s64 = cCARuleBase64ExporterV1.export(
-			poRule,
+	_update_rule_text (rule) {
+		const encoded = cCARuleBase64ExporterV1.export(
+			rule,
 			CA_STATES.default_state
 		)
-		this.rule = poRule
-
-		// updatethe textarea with the rule and copy to clipboard
-		const oTextArea = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_text_ID
-		)
-		oTextArea.val(s64)
-		cBrowser.copy_to_clipboard(s64)
-
-		// update the rule type and trigger the rule set
-		const oSelect = cJquery.get_child(
-			oElement,
-			LEFT_CTRL_IDS.rule_type_id
-		)
-		oSelect.val(CARULE_TYPES.base64)
+		this.rule = rule
+		this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`).value = encoded
+		cBrowser.copy_to_clipboard(encoded)
+		this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`).value = CARULE_TYPES.base64
 		this._onSetRuleClick()
 	}
 
-	//* ***************************************************************************
-	_populate_presets (poSelect) {
-		const aPresets = cCALexicon.get_presets()
-
-		poSelect.append($(
-			'<option>',
-			{
-				selected: 1, disabled: 1, value: -1
-			}
-		).append('Select'))
-
-		let oOption
-
-		for (let i = 0; i < aPresets.length; i++) {
-			const oPreset = aPresets[i]
-			oOption = $(
-				'<option>',
-				{
-					value: JSON.stringify(oPreset)
-				}
-			)
-			oOption.append(oPreset.label)
-			poSelect.append(oOption)
-		}
-
-		oOption = $(
-			'<option>',
-			{
-				value: LEFT_CTRL_IDS.random_ID
-			}
+	_populate_presets (select) {
+		const placeholder = new Option(
+			'Select',
+			-1,
+			true,
+			true
 		)
-		oOption.append('Random')
-		poSelect.append(oOption)
+		placeholder.disabled = true
+		select.append(placeholder)
+
+		for (const preset of cCALexicon.get_presets())
+			select.append(new Option(
+				preset.label,
+				JSON.stringify(preset)
+			))
+
+		select.append(new Option(
+			'Random',
+			LEFT_CTRL_IDS.random_ID
+		))
 	}
 }
 
-// ###############################################################################
-// # widget
-// ###############################################################################
-$.widget(
-	'ck.cacontrolsl',
-	{
-		options: {
-			base_name: null
-		},
-
-		_create: function () {
-			const oOptions = this.options
-			if (!oOptions.base_name)
-				$.error('base name not provided')
-
-			new cCAControlsL(
-				oOptions,
-				this.element
-			) // call widget constructor
-		}
-	}
+customElements.define(
+	'ca-controls-left',
+	cCAControlsL
 )

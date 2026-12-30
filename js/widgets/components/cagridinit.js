@@ -1,119 +1,95 @@
 'use strict'
 /**************************************************************************
 Copyright (C) Chicken Katsu 2013-2026
-This code is protected by copyright under the terms of the
+This code is protected by the terms of the
 Creative Commons Attribution 4.0 International License
 https://creativecommons.org/licenses/by/4.0/legalcode
 For licenses that allow for commercial use please contact cluck@chickenkatsu.co.uk
 // USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 **************************************************************************/
 
-// ###################################################################
-// #
-// ###################################################################
-class cCAGridStateInit extends cJQueryWidgetClass {
-	base_name = null
+class cCAGridStateInit extends HTMLElement {
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.base_name = this.getAttribute('base-name')
+		if (!this.base_name)
+			throw new Error('base name not provided')
 
-	//* **************************************************************
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
-		this.base_name = poOptions.base_name
-
-		// set basic stuff
-		poElement.addClass('card')
-
-		// put something in the widget
+		this.classList.add('card')
 		this._init()
 	}
 
-	//* **************************************************************
-	//* Events
-	//* **************************************************************
-	onInitClick (poEvent) {
-		const iSelected = parseInt($(poEvent.target).val()) // selected value in pulldown
-
-		// ---------tell subscribers to init
+	onInitClick (event) {
+		const selected = parseInt(event.target.value)
 		cCAActionEvent.fire_event(
 			this.base_name,
 			cCAActionEvent.actions.grid_init,
-			iSelected
+			selected
 		)
 	}
 
-	//* **************************************************************
-	//* Privates
-	//* **************************************************************
 	_init () {
-		const oElement = this.element
-
-		let oDiv = $(
-			'<DIV>',
+		const header = $(
+			'<div>',
 			{
 				class: 'card-header py-1 px-2'
 			}
-		)
-		oDiv.append('initialise')
-		oElement.append(oDiv)
+		)[0]
+		header.textContent = 'initialise'
 
-		oDiv = $(
-			'<DIV>',
+		const body = $(
+			'<div>',
 			{
 				class: 'card-body p-2'
 			}
-		)
-		const oSelect = $(
-			'<SELECT>',
+		)[0]
+
+		const select = $(
+			'<select>',
 			{
 				class: 'form-select',
 				'aria-label': 'Initial grid pattern',
 				title: 'choose a pattern to initialise the grid with'
 			}
-		)
-		oSelect.append($(
+		)[0]
+
+		const placeholder = $(
 			'<option>',
 			{
-				selected: 1, disabled: 1, value: -1
+				selected: true,
+				disabled: true,
+				value: -1
 			}
-		).append('Initialise'))
-		for (const sName in GRID_INIT_TYPES) {
-			const oItem = GRID_INIT_TYPES[sName]
-			const oOption = $(
+		)[0]
+		placeholder.textContent = 'Initialise'
+		select.append(placeholder)
+		for (const name in GRID_INIT_TYPES) {
+			const item = GRID_INIT_TYPES[name]
+			const option = $(
 				'<option>',
 				{
-					value: oItem.id
+					value: item.id
 				}
-			).append(oItem.label)
-			oSelect.append(oOption)
+			)[0]
+			option.textContent = item.label
+			select.append(option)
 		}
 
-		oDiv.append(oSelect)
-		oSelect.on('change', poEvent => this.onInitClick(poEvent))
-		oElement.append(oDiv)
+		select.addEventListener(
+			'change',
+			event => this.onInitClick(event)
+		)
+		body.append(select)
+		this.replaceChildren(
+			header,
+			body
+		)
 	}
 }
 
-// ###################################################################
-// #
-// ###################################################################
-$.widget(
-	'ck.cagridinit',
-	{
-		options: {
-			base_name: null
-		},
-		_create: function () {
-			// checks
-			const oOptions = this.options
-			if (!oOptions.base_name)
-				$.error('base name not provided')
-
-			new cCAGridStateInit(
-				oOptions,
-				this.element
-			) // call class constructor
-		}
-	}
+customElements.define(
+	'ca-grid-init',
+	cCAGridStateInit
 )

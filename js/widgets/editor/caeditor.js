@@ -1,7 +1,7 @@
 'use strict'
 /**************************************************************************
 Copyright (C) Chicken Katsu 2013-2022
-This code is protected by copyright under the terms of the
+This code is protected by the terms of the
 Creative Commons Attribution 4.0 International License
 https://creativecommons.org/licenses/by/4.0/legalcode
 For licenses that allow for commercial use please contact cluck@chickenkatsu.co.uk
@@ -9,7 +9,6 @@ For licenses that allow for commercial use please contact cluck@chickenkatsu.co.
 **************************************************************************/
 
 class cCAWidgetTypes {
-	static click_event = 'CAWidclick'
 	static IDs = {
 		RULE: 'RU',
 		STATUS: 'ST',
@@ -21,637 +20,412 @@ class cCAWidgetTypes {
 	}
 }
 
-// #######################################################################
-// #
-// #######################################################################
-$.widget(
-	'ck.caeditwidget',
-	{
-		//* ****************************************************************
-		// # Options
-		//* ****************************************************************
-		options: {
-			index: -1,
-			value: 0,
-			cell_size: -1,
-			debug: false
-		},
+class cCARuleCell extends HTMLElement {
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.index = Number(this.getAttribute('index'))
+		this.value = Number(this.getAttribute('value')) || 0
+		this.cell_size = Number(this.getAttribute('cell-size')) || 10
+		this.classList.add(
+			'border',
+			'rounded',
+			'caindex'
+		)
+		this.addEventListener(
+			'click',
+			() => this._toggle()
+		)
+		this._draw()
+	}
 
-		//* ****************************************************************
-		// # Constructor
-		//* ****************************************************************
-		_create: function () {
-			const oOptions = this.options
-			const oElement = this.element
-
-			oElement.uniqueId()
-			oElement.addClass('border rounded')
-			oElement.addClass('caindex')
-			oElement.click(() => this.onClick())
-
-			// add a canvas
-			const oCanvas = $('<canvas>')
-			const iSize = oOptions.cell_size * 3 + 2
-			oCanvas.attr(
-				'width',
-				iSize
+	_draw () {
+		const canvas = document.createElement('canvas')
+		const size = this.cell_size * 3 + 2
+		canvas.width = size
+		canvas.height = size
+		const context = canvas.getContext('2d')
+		context.strokeStyle = 'black'
+		context.lineWidth = 1
+		for (let line = 1; line <= 2; line++) {
+			const position = this.cell_size * line + line + 0.5
+			context.beginPath()
+			context.moveTo(
+				position,
+				0
 			)
-			oCanvas.attr(
-				'height',
-				iSize
+			context.lineTo(
+				position,
+				size
 			)
-			oElement.append(oCanvas)
+			context.moveTo(
+				0,
+				position
+			)
+			context.lineTo(
+				size,
+				position
+			)
+			context.stroke()
+		}
 
-			// add the label
-			if (oOptions.debug) {
-				const oDiv = $('<div>')
-				oDiv.append(oOptions.index)
-				oElement.append(oDiv)
-			}
-
-			// draw the canvas
-			this._drawGrid(oCanvas)
-			this._drawNeighbourhood(oCanvas)
-			this._set_value(oOptions.value)
-		},
-
-		//* ****************************************************************
-		// # privates
-		//* ****************************************************************
-		_drawGrid: function (oCanvas) {
-			const oOptions = this.options
-
-			// -------------draw the 2 vertical and 2 horizontal lines for the grid
-			const iMax = oOptions.cell_size * 3 + 2
-			for (let iLine = 1; iLine <= 2; iLine++) {
-				const iLineX = oOptions.cell_size * iLine + iLine
-				oCanvas.drawLine({
-					strokeStyle: 'black',
-					strokeWidth: 1,
-					x1: iLineX,
-					y1: 0,
-					x2: iLineX,
-					y2: iMax
-				})
-				oCanvas.drawLine({
-					strokeStyle: 'black',
-					strokeWidth: 1,
-					x1: 0,
-					y1: iLineX,
-					x2: iMax,
-					y2: iLineX
-				})
-			}
-		},
-
-		//* *****************************************************************
-		_drawNeighbourhood: function (oCanvas) {
-			const oOptions = this.options
-
-			// ----------- draw the cells
-			let iDir, iCount, iBit
-			let x, y
-
-			iCount = 1
-			x = y = oOptions.cell_size / 2
-
-			for (iDir = CA_DIRECTIONS.northwest; iDir <= CA_DIRECTIONS.southeast; iDir++) {
-				iBit = cCAIndexOps.get_value(
-					oOptions.index,
-					iDir
+		context.fillStyle = 'black'
+		let x = this.cell_size / 2
+		let y = this.cell_size / 2
+		let count = 1
+		for (let direction = CA_DIRECTIONS.northwest; direction <= CA_DIRECTIONS.southeast; direction++) {
+			if (cCAIndexOps.get_value(
+				this.index,
+				direction
+			) > 0) {
+				const cell_width = this.cell_size * 0.8
+				context.fillRect(
+					x - cell_width / 2,
+					y - cell_width / 2,
+					cell_width,
+					cell_width
 				)
-				if (iBit > 0)
-					oCanvas.drawRect({
-						fillStyle: 'black',
-						x,
-						y,
-						width: oOptions.cell_size * 0.8,
-						height: oOptions.cell_size * 0.8,
-						fromCenter: true
-					})
+			}
 
-				x += oOptions.cell_size + 1
-				iCount++
-				if (iCount > 3) {
-					iCount = 1
-					x = oOptions.cell_size / 2
-					y += oOptions.cell_size + 1
+			x += this.cell_size + 1
+			count++
+			if (count > 3) {
+				count = 1
+				x = this.cell_size / 2
+				y += this.cell_size + 1
+			}
+		}
+
+		this.replaceChildren(canvas)
+		this.classList.toggle(
+			'caindexon',
+			this.value !== 0
+		)
+	}
+
+	_toggle () {
+		this.value = this.value === 0 ? 1 : 0
+		this.classList.toggle(
+			'caindexon',
+			this.value !== 0
+		)
+		this.dispatchEvent(new CustomEvent(
+			'ca-rule-cell-change',
+			{
+				bubbles: true,
+				detail: {
+					index: this.index,
+					value: this.value
 				}
 			}
-		},
-
-		//* *****************************************************************
-		_set_value: function (piValue) {
-			const oElement = this.element
-			const oOptions = this.options
-
-			oOptions.value = piValue
-
-			// change cell style if its value
-			if (piValue == 0)
-				oElement.removeClass('caindexon')
-			else
-				oElement.addClass('caindexon')
-		},
-
-		//* ****************************************************************
-		// # Events
-		//* ****************************************************************
-		onClick: function () {
-			const oOptions = this.options
-			if (oOptions.value == 0)
-				this._set_value(1)
-			else
-				this._set_value(0)
-
-			bean.fire(
-				document,
-				cCAWidgetTypes.click_event,
-				oOptions
-			)
-		}
+		))
 	}
+}
+
+customElements.define(
+	'ca-rule-cell',
+	cCARuleCell
 )
 
-// #######################################################################
-// #
-// #######################################################################
-class cCAEditorWidget extends cJQueryWidgetClass {
+class cCAEditorWidget extends HTMLElement {
 	rule = null
 
-	//* ***************************************************************
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
-
-		// -------------------------------------------------------------------
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.cell_size = Number(this.getAttribute('cell-size')) || 10
 		this._render()
-
-		// -------------------------------------------------------------------
-		// get the contents of the clipboard
-		// async fetch from clipboard, will display a warning to user
+		this.addEventListener(
+			'ca-rule-cell-change',
+			event => this.onEditWidgetClick(event.detail)
+		)
 		cBrowser.get_clipboard_permissions()
 		this._set_status('waiting for clipboard')
 		try {
-			cBrowser.paste_from_clipboard(psText => this.onGotClipText(psText))
-		} catch (e) {
-			cBrowser.writeConsoleWarning(e.message)
+			cBrowser.paste_from_clipboard(text => this.onGotClipText(text))
+		} catch (error) {
+			cBrowser.writeConsoleWarning(error.message)
 			this._set_identity_rule()
 		}
-
-		// add event listener
-		bean.on(
-			document,
-			cCAWidgetTypes.click_event,
-			poOptions => this.onEditWidgetClick(poOptions)
-		)
 	}
 
-	//* ****************************************************************
-	// # privates
-	//* ****************************************************************
 	_render () {
-		const oElement = this.element
+		const status_id = `${this.id}${cCAWidgetTypes.IDs.STATUS}`
+		const rule_id = `${this.id}${cCAWidgetTypes.IDs.RULE}`
+		const cells_id = `${this.id}${cCAWidgetTypes.IDs.CELL_CONTAINER}`
+		const card = document.createElement('div')
+		card.className = 'card mb-3'
+		const status = document.createElement('div')
+		status.id = status_id
+		status.className = 'card-header'
+		status.textContent = '??'
+		card.append(status)
 
-		oElement.removeClass('card')
+		const rule_body = document.createElement('div')
+		rule_body.className = 'card-body'
+		const rule_input = document.createElement('textarea')
+		rule_input.id = rule_id
+		rule_input.rows = 1
+		rule_input.cols = 100
+		rule_input.wrap = 'off'
+		rule_input.className = 'form-control font-monospace mb-1'
+		rule_input.style.cssText = 'resize: none; white-space: pre; overflow-x: auto; overflow-y: hidden;'
+		rule_input.title = 'paste a CARB rule here'
+		rule_input.placeholder = 'Paste a CARB rule here (starts with Carb-1-)'
+		rule_input.addEventListener(
+			'keyup',
+			() => this.onRuleInputKeyUp()
+		)
+		rule_body.append(rule_input)
+		const apply_rule = document.createElement('button')
+		apply_rule.type = 'button'
+		apply_rule.className = 'btn btn-primary'
+		apply_rule.title = 'use the rule entered in the box above'
+		apply_rule.textContent = 'Apply rule'
+		apply_rule.addEventListener(
+			'click',
+			() => this.onSetRuleClick()
+		)
+		rule_body.append(apply_rule)
+		card.append(rule_body)
 
-		let oDiv, sID, oCard
+		const widgets_card = document.createElement('div')
+		widgets_card.className = 'card mb-3'
+		const widgets_header = document.createElement('div')
+		widgets_header.className = 'card-header'
+		widgets_header.textContent = 'Rule Widgets'
+		widgets_card.append(widgets_header)
+		const explanation = document.createElement('div')
+		explanation.className = 'card-body'
+		explanation.textContent = 'input configurations below show the output for a particular configuration of a cell and its neighbours. Those highlighted in blue will output 1 (alive) otherwise 0 (dead). Click to change'
+		widgets_card.append(explanation)
+		const cell_container = document.createElement('div')
+		cell_container.id = cells_id
+		cell_container.className = 'card-body'
+		widgets_card.append(cell_container)
 
-		// -------------------------------------------------------------------
-		// status and rule entry card
-		oCard = $(
-			'<div>',
-			{
-				class: 'card mb-3'
-			}
+		const controls_card = document.createElement('div')
+		controls_card.className = 'card mb-3'
+		const controls_header = document.createElement('div')
+		controls_header.className = 'card-header'
+		controls_header.textContent = 'Rule Controls'
+		controls_card.append(controls_header)
+		const controls_body = document.createElement('div')
+		controls_body.className = 'card-body'
+		controls_body.append('Set widgets with state: ')
+		const input_state = this._make_select(
+			cCAWidgetTypes.IDs.RULE_IN_STATE,
+			'Input state',
+			cCAModifierTypes.states
 		)
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.STATUS
+		controls_body.append(
+			input_state,
+			' and '
 		)
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-header', id: sID
-			}
+		const verb = this._make_select(
+			cCAWidgetTypes.IDs.RULE_VERB,
+			'Neighbour condition',
+			cCAModifierTypes.verbs
 		)
-		oDiv.append('??')
-		oCard.append(oDiv)
+		controls_body.append(verb)
 
-		// -------------------------------------------------------------------
-		// rule box
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-body'
-			}
-		)
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE
-		)
-		const oBox = $(
-			'<TEXTAREA>',
-			{
-				ID: sID,
-				rows: 1,
-				cols: 100,
-				wrap: 'off',
-				class: 'form-control font-monospace mb-1',
-				style: 'resize: none; white-space: pre; overflow-x: auto; overflow-y: hidden;',
-				title: 'paste a CARB rule here',
-				placeholder: 'Paste a CARB rule here (starts with Carb-1-)'
-			}
-		)
-		oBox.keyup(() => this.onRuleInputKeyUp())
-		oDiv.append(oBox)
-
-		let oButton = $(
-			'<button>',
-			{
-				type: 'button',
-				class: 'btn btn-primary',
-				title: 'use the rule entered in the box above'
-			}
-		).text('Apply rule')
-		oButton.click(() => this.onSetRuleClick())
-		oDiv.append(oButton)
-		oCard.append(oDiv)
-		oElement.append(oCard)
-
-		// -------------------------------------------------------------------
-		// rule widgets card
-		oCard = $(
-			'<div>',
-			{
-				class: 'card mb-3'
-			}
-		)
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-header'
-			}
-		)
-		oDiv.append('Rule Widgets')
-		oCard.append(oDiv)
-
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-body'
-			}
-		)
-		oDiv.append(
-			'input configurations below show the output for a particular configuration of a cell and its neighbours. Those highlighted in blue will output 1 (alive) otherwise 0 (dead). Click to change'
-		)
-		oCard.append(oDiv)
-
-		// -------------------------------------------------------------------
-		// individual widgets that can be clicked
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.CELL_CONTAINER
-		)
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-body', id: sID
-			}
-		)
-		oCard.append(oDiv)
-		oElement.append(oCard)
-
-		// -------------------------------------------------------------------
-		// rule controls
-		oCard = $(
-			'<div>',
-			{
-				class: 'card mb-3'
-			}
-		)
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-header'
-			}
-		)
-		oDiv.append('Rule Controls')
-		oCard.append(oDiv)
-
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-body'
-			}
-		)
-		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-		oDiv.append('Set widgets with state: ')
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE_IN_STATE
-		)
-		const oStateSelect = $(
-			'<Select>',
-			{
-				class: 'form-select d-inline-block w-auto my-1',
-				'aria-label': 'Input state',
-				id: sID
-			}
-		)
-		let sProp, oOption
-		for (sProp in cCAModifierTypes.states) {
-			const oState = cCAModifierTypes.states[sProp]
-			oOption = $(
-				'<option>',
-				{
-					value: oState.id
-				}
-			).append(oState.label)
-			oStateSelect.append(oOption)
-		}
-
-		oDiv.append(oStateSelect)
-
-		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-		oDiv.append(' and ')
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE_VERB
-		)
-		const oVerbSelect = $(
-			'<Select>',
-			{
-				class: 'form-select d-inline-block w-auto my-1',
-				'aria-label': 'Neighbour condition',
-				id: sID
-			}
-		)
-		for (sProp in cCAModifierTypes.verbs) {
-			const oVerb = cCAModifierTypes.verbs[sProp]
-			oOption = $(
-				'<option>',
-				{
-					value: oVerb.id
-				}
-			).append(oVerb.label)
-			oVerbSelect.append(oOption)
-		}
-
-		oDiv.append(oVerbSelect)
-
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.NEIGHBOUR_COUNT
-		)
-		const oCountSelect = $(
-			'<Select>',
-			{
-				class: 'form-select d-inline-block w-auto my-1',
-				'aria-label': 'Neighbour count',
-				id: sID
-			}
+		const count = document.createElement('select')
+		count.id = `${this.id}${cCAWidgetTypes.IDs.RULE_NEIGHBOUR_COUNT}`
+		count.className = 'form-select d-inline-block w-auto my-1'
+		count.setAttribute(
+			'aria-label',
+			'Neighbour count'
 		)
 		for (let i = 1; i <= 8; i++) {
-			oOption = $('<option>').append(i)
-			oCountSelect.append(oOption)
+			const option = document.createElement('option')
+			option.value = i
+			option.textContent = i
+			count.append(option)
 		}
 
-		oDiv.append(oCountSelect)
-
-		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-		oDiv.append(' Neighbours to output ')
-		sID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE_OUT_STATE
+		controls_body.append(
+			count,
+			' Neighbours to output '
 		)
-		// any cell with X neighbours will output 1 0r zero
-		const oOutSelect = $(
-			'<Select>',
-			{
-				class: 'form-select d-inline-block w-auto my-1',
-				'aria-label': 'Output state',
-				id: sID
-			}
+		const output = document.createElement('select')
+		output.id = `${this.id}${cCAWidgetTypes.IDs.RULE_OUT_STATE}`
+		output.className = 'form-select d-inline-block w-auto my-1'
+		output.setAttribute(
+			'aria-label',
+			'Output state'
 		)
-		oOutSelect.append($('<option>').append(0))
-		oOutSelect.append($('<option>').append(1))
-		oDiv.append(oOutSelect)
+		for (const value of [0, 1]) {
+			const option = document.createElement('option')
+			option.value = value
+			option.textContent = value
+			output.append(option)
+		}
 
-		// - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-		oButton = $(
-			'<button>',
-			{
-				type: 'button', class: 'btn btn-primary'
-			}
-		).append('Apply')
-		oDiv.append(oButton)
-		oButton.click(() => this.onNeighbourRuleClick())
-		oCard.append(oDiv)
-		oElement.append(oCard)
+		controls_body.append(output)
+		const apply_neighbours = document.createElement('button')
+		apply_neighbours.type = 'button'
+		apply_neighbours.className = 'btn btn-primary'
+		apply_neighbours.textContent = 'Apply'
+		apply_neighbours.addEventListener(
+			'click',
+			() => this.onNeighbourRuleClick()
+		)
+		controls_body.append(apply_neighbours)
+		controls_card.append(controls_body)
+		this.replaceChildren(
+			card,
+			widgets_card,
+			controls_card
+		)
 	}
 
-	//* ****************************************************************
-	_set_status (psText) {
-		const oElement = this.element
-		const oChild = cJquery.get_child(
-			oElement,
-			cCAWidgetTypes.IDs.STATUS
+	_make_select (suffix, label, values) {
+		const select = document.createElement('select')
+		select.id = `${this.id}${suffix}`
+		select.className = 'form-select d-inline-block w-auto my-1'
+		select.setAttribute(
+			'aria-label',
+			label
 		)
+		for (const key in values) {
+			const item = values[key]
+			const option = document.createElement('option')
+			option.value = item.id
+			option.textContent = item.label
+			select.append(option)
+		}
 
-		$(oChild).html(psText)
+		return select
 	}
 
-	//* ************************************************************
+	_set_status (text) {
+		this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.STATUS}`).textContent = text
+	}
+
 	_add_edit_widgets () {
-		const oOptions = this.options
-		const oElement = this.element
-		const oRule = this.rule
-
-		// clear out any cells present
-		const oChild = cJquery.get_child(
-			oElement,
-			cCAWidgetTypes.IDs.CELL_CONTAINER
-		)
-		oChild.empty()
-
-		// add the cells
-		let iVal
-		for (let iIndex = 1; iIndex <= CACONSTS.MAX_INPUTS; iIndex++) {
+		const container = this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.CELL_CONTAINER}`)
+		container.replaceChildren()
+		for (let index = 1; index <= CACONSTS.MAX_INPUTS; index++) {
+			let value
 			try {
-				iVal = oRule.get_rule_output(
+				value = this.rule.get_rule_output(
 					CA_STATES.default_state,
-					iIndex
+					index
 				)
-			} catch (e) {
-				iVal = 0
-				console.log(e.message)
+			} catch (error) {
+				value = 0
+				console.log(error.message)
 			}
 
-			const oSpan = $('<SPAN>').caeditwidget({
-				index: iIndex,
-				value: iVal,
-				cell_size: oOptions.cell_size
-			})
-			oChild.append(oSpan)
+			const cell = document.createElement('ca-rule-cell')
+			cell.setAttribute(
+				'index',
+				index
+			)
+			cell.setAttribute(
+				'value',
+				value
+			)
+			cell.setAttribute(
+				'cell-size',
+				this.cell_size
+			)
+			container.append(cell)
 		}
 	}
 
-	//* ************************************************************
-	_set_identity_rule () {
-		const oRule = cCaIdentityRule.makeRule()
-		const s64 = cCARuleBase64ExporterV1.export(
-			oRule,
-			CA_STATES.default_state
-		)
-		this._set_base64Rule(s64)
-		this._set_status('Identity Rule')
-		this.onSetRuleClick()
+	_set_base64Rule (text) {
+		this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE}`).value = text
 	}
 
-	//* ************************************************************
-	_set_base64Rule (ps64) {
-		const oElement = this.element
-		const oChild = cJquery.get_child(
-			oElement,
-			cCAWidgetTypes.IDs.RULE
-		)
-		$(oChild).val(ps64)
-	}
-
-	//* ****************************************************************
-	// # Events
-	//* ****************************************************************
-	onGotClipText (psText) {
-		if (psText === '') {
+	onGotClipText (text) {
+		if (text === '') {
 			cBrowser.writeConsoleWarning('nothing in clipboard!')
 			this._set_identity_rule()
 			return
 		}
 
 		try {
-			this.rule = cCARuleBase64ImporterV1.makeRule(psText)
-			this._set_base64Rule(psText)
+			this.rule = cCARuleBase64ImporterV1.makeRule(text)
+			this._set_base64Rule(text)
 			this.onSetRuleClick()
 			this._set_status('rule loaded from clipboard')
-		} catch (e) {
+		} catch {
 			cBrowser.writeConsoleWarning('not a valid rule in clipboard!')
 			this._set_identity_rule()
 		}
 	}
 
-	//* ************************************************************
-	onSetRuleClick () {
-		const oElement = this.element
-
-		const oTextArea = cJquery.get_child(
-			oElement,
-			cCAWidgetTypes.IDs.RULE
-		)
-		try {
-			this.rule = cCARuleBase64ImporterV1.makeRule(oTextArea.val())
-			this._add_edit_widgets()
-		} catch (e) {
-			console.error(e.stack || e)
-			alert(`Whoops - something went wrong setting the rule!\n\n${e.message}`)
-		}
-	}
-
-	//* ************************************************************
-	onEditWidgetClick (poData) {
-		const oRule = this.rule
-
-		try {
-			oRule.set_output(
-				CA_STATES.default_state,
-				poData.index,
-				poData.value
-			)
-			const s64 = cCARuleBase64ExporterV1.export(
-				oRule,
-				CA_STATES.default_state
-			)
-			this._set_base64Rule(s64)
-		} catch (e) {
-			alert(`Whoops - something went wrong clicking!\n\n${e.message}`)
-		}
-	}
-
-	//* ************************************************************
-	onRuleInputKeyUp () {
-		const oElement = this.element
-		const oTextArea = cJquery.get_child(
-			oElement,
-			cCAWidgetTypes.IDs.RULE
-		)
-		const sText = oTextArea.val()
-		const iDiff = CACONSTS.CARB_V1_BASE64_LENGTH - sText.length
-
-		this._set_status(iDiff + ' chars remaining')
-	}
-
-	//* ************************************************************
-	onNeighbourRuleClick () {
-		const oElement = this.element
-		const oRule = this.rule
-
-		const sInID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE_IN_STATE
-		)
-		const iInEnum = parseInt($(`#${sInID}`).val())
-		const sCountID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.NEIGHBOUR_COUNT
-		)
-		const iCount = parseInt($(`#${sCountID}`).val())
-		const sVerbID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE_VERB
-		)
-		const iVerb = parseInt($(`#${sVerbID}`).val())
-		const sOutID = cJquery.child_ID(
-			oElement,
-			cCAWidgetTypes.IDs.RULE_OUT_STATE
-		)
-		const iValue = parseInt($(`#${sOutID}`).val())
-
-		cCARuleModifier.modify_neighbours(
-			oRule,
-			iInEnum,
-			iVerb,
-			iCount,
-			iValue
-		)
-		const s64 = cCARuleBase64ExporterV1.export(
-			oRule,
+	_set_identity_rule () {
+		const rule = cCaIdentityRule.makeRule()
+		const text = cCARuleBase64ExporterV1.export(
+			rule,
 			CA_STATES.default_state
 		)
-		this._set_base64Rule(s64)
+		this._set_base64Rule(text)
+		this._set_status('Identity Rule')
+		this.onSetRuleClick()
+	}
+
+	onSetRuleClick () {
+		const text = this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE}`).value
+		try {
+			this.rule = cCARuleBase64ImporterV1.makeRule(text)
+			this._add_edit_widgets()
+		} catch (error) {
+			console.error(error.stack || error)
+			alert(`Whoops - something went wrong setting the rule!\n\n${error.message}`)
+		}
+	}
+
+	onEditWidgetClick (data) {
+		try {
+			this.rule.set_output(
+				CA_STATES.default_state,
+				data.index,
+				data.value
+			)
+			const text = cCARuleBase64ExporterV1.export(
+				this.rule,
+				CA_STATES.default_state
+			)
+			this._set_base64Rule(text)
+		} catch (error) {
+			alert(`Whoops - something went wrong clicking!\n\n${error.message}`)
+		}
+	}
+
+	onRuleInputKeyUp () {
+		const text = this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE}`).value
+		const difference = CACONSTS.CARB_V1_BASE64_LENGTH - text.length
+		this._set_status(`${difference} chars remaining`)
+	}
+
+	onNeighbourRuleClick () {
+		const rule = this.rule
+		const input_state = parseInt(this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE_IN_STATE}`).value)
+		const count = parseInt(this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE_NEIGHBOUR_COUNT}`).value)
+		const verb = parseInt(this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE_VERB}`).value)
+		const output = parseInt(this.querySelector(`#${this.id}${cCAWidgetTypes.IDs.RULE_OUT_STATE}`).value)
+		cCARuleModifier.modify_neighbours(
+			rule,
+			input_state,
+			verb,
+			count,
+			output
+		)
+		const text = cCARuleBase64ExporterV1.export(
+			rule,
+			CA_STATES.default_state
+		)
+		this._set_base64Rule(text)
 		this.onSetRuleClick()
 	}
 }
 
-$.widget(
-	'ck.caeditor',
-	{
-		//* ***************************************************************
-		// # Options
-		//* ***************************************************************
-		options: {
-			cell_size: 10
-		},
-
-		//* ****************************************************************
-		// # Constructor
-		//* ****************************************************************
-		_create: function () {
-			new cCAEditorWidget(
-				this.options,
-				this.element
-			)
-		}
-	}
+customElements.define(
+	'ca-editor',
+	cCAEditorWidget
 )

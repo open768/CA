@@ -2,184 +2,129 @@
 
 /**************************************************************************
 Copyright (C) Chicken Katsu 2013-2026
-This code is protected by copyright under the terms of the
+This code is protected by the terms of the
 Creative Commons Attribution 4.0 International License
 https://creativecommons.org/licenses/by/4.0/legalcode
 For licenses that allow for commercial use please contact cluck@chickenkatsu.co.uk
 // USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 **************************************************************************/
 
-class cCAJsonTypes {
-	static TEXTAREA_ID = 'txt'
-	static BODY_ID = 'body'
-	static BTN_ID = 'btn'
-}
+class cCAJson extends HTMLElement {
+	grid = null
+	base_name = null
+	create_button = true
+	paste_button = false
 
-// %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-class cCAJson extends cJQueryWidgetClass {
-	/** @type {cCAGrid} */ grid = null
-	/** @type {string} */ base_name = null
-	/** @type {boolean} */ create_button = false
-	/** @type {boolean} */ paste_button = false
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.base_name = this.getAttribute('base-name')
+		if (!this.base_name)
+			throw new Error('base name not provided')
 
-	// #################################################################
-	// # Constructor
-	// #################################################################`
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
-
-		cDebug.enter()
-		this.base_name = poOptions.base_name
-		this.create_button = poOptions.create_button
-		this.paste_button = poOptions.paste_button
-
-		let oElement
-		oElement = this.element
-
-		// Bootstrap card; native title attributes provide control hints.
-		oElement.addClass('card')
-
-		// put something in the widget
+		this.create_button = this.getAttribute('create-button') !== 'false'
+		this.paste_button = this.hasAttribute('paste-button') && this.getAttribute('paste-button') !== 'false'
+		this.classList.add('card')
 		this._init()
-
-		// subscribe to CA Events
 		cCACanvasEvent.subscribe(
 			this.base_name,
 			[cCACanvasEvent.actions.set_grid],
-			poEvent => this._onCanvasEvent(poEvent)
+			event => this._onCanvasEvent(event)
 		)
-		cDebug.leave()
 	}
 
-	// #################################################################
-	// # Initialise
-	// #################################################################`
 	_init () {
-		const oElement = this.element
-		const sBodyID = cJquery.child_ID(
-			oElement,
-			cCAJsonTypes.BODY_ID
+		const body_id = `ca-json-body-${cCAJson._nextId++}`
+		const header = document.createElement('div')
+		header.className = 'card-header text-bg-primary p-0'
+
+		const toggle = document.createElement('button')
+		toggle.type = 'button'
+		toggle.className = 'btn btn-primary w-100 text-start'
+		toggle.setAttribute(
+			'aria-expanded',
+			'false'
 		)
-		const oHeader = $(
-			'<div>',
-			{
-				class: 'card-header text-bg-primary p-0'
-			}
+		toggle.setAttribute(
+			'aria-controls',
+			body_id
 		)
-		const oToggle = $(
-			'<button>',
-			{
-				type: 'button',
-				id: cJquery.child_ID(
-					oElement,
-					cCAJsonTypes.BTN_ID
-				),
-				class: 'btn btn-primary w-100 text-start',
-				'aria-expanded': 'false',
-				'aria-controls': sBodyID
-			}
-		).text('JSON +')
-		oToggle.on(
+		toggle.textContent = 'JSON +'
+		toggle.addEventListener(
 			'click',
 			() => this._showHide()
 		)
-		oHeader.append(oToggle)
+		header.append(toggle)
+		this._toggle = toggle
 
-		const oBody = $(
-			'<div>',
-			{
-				id: sBodyID, class: 'card-body'
-			}
+		const body = document.createElement('div')
+		body.id = body_id
+		body.className = 'card-body'
+		body.hidden = true
+		this._body = body
+
+		const textarea = document.createElement('textarea')
+		textarea.className = 'form-control font-monospace mb-2'
+		textarea.rows = 8
+		textarea.title = 'JSON goes here'
+		textarea.setAttribute(
+			'aria-label',
+			'Grid JSON'
 		)
-		oBody.append($(
-			'<textarea>',
-			{
-				id: cJquery.child_ID(
-					oElement,
-					cCAJsonTypes.TEXTAREA_ID
-				),
-				class: 'form-control font-monospace mb-2',
-				rows: 8,
-				title: 'JSON goes here',
-				'aria-label': 'Grid JSON'
-			}
+		this._textarea = textarea
+		body.append(textarea)
+
+		const actions = document.createElement('div')
+		actions.className = 'd-flex flex-wrap gap-2'
+		if (this.create_button)
+			actions.append(this._make_button(
+				'Create',
+				() => this._onClickExport(),
+				'btn-outline-primary'
+			))
+
+		if (this.paste_button)
+			actions.append(this._make_button(
+				'Paste',
+				() => this._onClickPaste(),
+				'btn-outline-primary'
+			))
+
+		actions.append(this._make_button(
+			'Import',
+			() => this._onClickImport(),
+			'btn-primary'
 		))
-		const oActions = $(
-			'<div>',
-			{
-				class: 'd-flex flex-wrap gap-2'
-			}
+		body.append(actions)
+		this.replaceChildren(
+			header,
+			body
 		)
-		if (this.create_button) {
-			const oCreate = $(
-				'<button>',
-				{
-					type: 'button', class: 'btn btn-outline-primary'
-				}
-			).text('Create')
-			oCreate.on(
-				'click',
-				() => this._onClickExport()
-			)
-			oActions.append(oCreate)
-		}
+	}
 
-		// --- BEGIN GENERATED BY GEMINI ---
-		if (this.paste_button) {
-			const oPaste = $(
-				'<button>',
-				{
-					type: 'button',
-					class: 'btn btn-outline-primary'
-				}
-			).text('Paste')
-			oPaste.on(
-				'click',
-				() => this._onClickPaste()
-			)
-			oActions.append(oPaste)
-		}
-		// --- END GENERATED BY GEMINI ---
-
-		const oImport = $(
-			'<button>',
-			{
-				type: 'button', class: 'btn btn-primary'
-			}
-		).text('Import')
-		oImport.on(
+	_make_button (label, callback, style) {
+		const button = document.createElement('button')
+		button.type = 'button'
+		button.className = `btn ${style}`
+		button.textContent = label
+		button.addEventListener(
 			'click',
-			() => this._onClickImport()
+			callback
 		)
-		oActions.append(oImport)
-		oBody.append(oActions).hide()
-		oElement.append(
-			oHeader,
-			oBody
-		)
+		return button
 	}
 
 	_showHide () {
-		const oBody = cJquery.get_child(
-			this.element,
-			cCAJsonTypes.BODY_ID
-		)
-		const oButton = cJquery.get_child(
-			this.element,
-			cCAJsonTypes.BTN_ID
-		)
-		const bExpanded = oButton.attr('aria-expanded') !== 'true'
-		oBody.toggle(bExpanded)
-		oButton.attr(
+		const expanded = this._toggle.getAttribute('aria-expanded') !== 'true'
+		this._body.hidden = !expanded
+		this._toggle.setAttribute(
 			'aria-expanded',
-			String(bExpanded)
-		).text(bExpanded ? 'JSON −' : 'JSON +')
+			String(expanded)
+		)
+		this._toggle.textContent = expanded ? 'JSON −' : 'JSON +'
 	}
 
-	//* ****************************************************************
 	_onClickExport () {
 		cDebug.enter()
 		if (this.grid == null) {
@@ -194,118 +139,66 @@ class cCAJson extends cJQueryWidgetClass {
 		cDebug.leave()
 	}
 
-	//* ****************************************************************
 	_onClickImport () {
 		cDebug.enter()
-
-		const oElement = this.element
-
-		// get the json
-		const sID = cJquery.child_ID(
-			oElement,
-			cCAJsonTypes.TEXTAREA_ID
-		)
-		const sJson = $(`#${sID}`).val()
-		if (sJson === '') {
+		const json_text = this._textarea.value
+		if (json_text === '') {
 			alert('no JSON to import')
 			return
 		}
 
+		let json
 		try {
-			var oJson = JSON.parse(sJson)
-		} catch (e) {
+			json = JSON.parse(json_text)
+		} catch (error) {
 			alert('unable to import JSON')
-			throw e
+			throw error
 		}
 
-		// create the grid
-		/** @type {cCAGrid} */ const oGrid = cCAGridJSONImporter.populate(
+		const grid = cCAGridJSONImporter.populate(
 			this.base_name,
-			oJson
+			json
 		)
-
-		// fire event to triiger the use of the imported grid
 		cCAActionEvent.fire_event(
 			this.base_name,
 			cCAActionEvent.notify.import_grid,
-			oGrid
+			grid
 		)
 		cDebug.leave()
 	}
 
-	//* ****************************************************************
-	async _onCanvasEvent (poEvent) {
+	async _onCanvasEvent (event) {
 		cDebug.enter()
-		if (poEvent.action === cCACanvasEvent.actions.set_grid)
-			this.grid = poEvent.data
+		if (event.action === cCACanvasEvent.actions.set_grid)
+			this.grid = event.data
 
 		cDebug.leave()
 	}
 
-	// #################################################################
-	// # EVENTS
-	// #################################################################`
 	async _create_json () {
 		cDebug.enter()
-		const oElement = this.element
-
-		// export the grid
-		const oObj = cCAGridJSONExporter.export(this.grid)
-		const sJson = JSON.stringify(oObj)
-
-		// updatethe UI with JSON
-		const sID = cJquery.child_ID(
-			oElement,
-			cCAJsonTypes.TEXTAREA_ID
-		)
-		$(`#${sID}`).val(sJson)
-
-		// --- BEGIN GENERATED BY GEMINI ---
-		await cBrowser.copy_to_clipboard(sJson)
+		const json = cCAGridJSONExporter.export(this.grid)
+		const json_text = JSON.stringify(json)
+		this._textarea.value = json_text
+		await cBrowser.copy_to_clipboard(json_text)
 		alert('JSON has been copied to the clipboard')
-		// --- END GENERATED BY GEMINI ---
 		cDebug.leave()
 	}
 
-	// --- BEGIN GENERATED BY GEMINI ---
-	//* ****************************************************************
 	async _onClickPaste () {
 		cDebug.enter()
-		const sJson = await cBrowser.read_clipboard_json()
-		if (sJson) {
-			const oTextarea = cJquery.get_child(
-				this.element,
-				cCAJsonTypes.TEXTAREA_ID
-			)
-			oTextarea.val(sJson)
-		} else
+		const json_text = await cBrowser.read_clipboard_json()
+		if (json_text)
+			this._textarea.value = json_text
+		else
 			alert('no valid JSON found in clipboard')
 
 		cDebug.leave()
 	}
-	// --- END GENERATED BY GEMINI ---
 }
 
-// ###############################################################################
-// # widget
-// ###############################################################################
-$.widget(
-	'ck.cajson',
-	{
-		options: {
-			base_name: null,
-			create_button: true,
-			paste_button: false
-		},
-		_create: function () {
-			const oOptions = this.options
-			if (!oOptions.base_name)
-				$.error('base name not provided')
-
-			new cCAJson(
-				oOptions,
-				this.element
-			) // call class constructor
-		}
-	}
+cCAJson._nextId = 1
+customElements.define(
+	'ca-json',
+	cCAJson
 )

@@ -60,18 +60,21 @@ class cCAStatusWidgetElement extends HTMLElement {
 		cDebug.write('heap timer running')
 		const heap_bytes = await cBrowser.getHeapMemoryUsed()
 		const heap_value = cCommon.bytesToSize(heap_bytes)
-		this._set_value(cCAStatusTypes.HEAP_ID, heap_value)
+		this._set_value(
+			cCAStatusTypes.HEAP_ID,
+			heap_value
+		)
 		cDebug.write(`heap: ${heap_value}`)
 
 		if (this.stop_heap_timer || !this.isConnected) {
 			this.heap_timer_running = false
 			this.stop_heap_timer = false
-		} else {
+		} else
 			this._heap_timeout = setTimeout(
 				() => this.onHeapTimer(),
 				this.HEAP_INTERVAL
 			)
-		}
+
 	}
 
 	async onActionEvent (event) {
@@ -89,6 +92,7 @@ class cCAStatusWidgetElement extends HTMLElement {
 						this.HEAP_INTERVAL
 					)
 				}
+
 				break
 
 			case cCAActionEvent.control_actions.stop:
@@ -101,9 +105,18 @@ class cCAStatusWidgetElement extends HTMLElement {
 		if (event.action !== cCACanvasEvent.actions.grid_status || !event.data)
 			return
 
-		this._set_value(cCAStatusTypes.ACTIVE_ID, event.data.active)
-		this._set_value(cCAStatusTypes.CHANGED_ID, event.data.changed)
-		this._set_value(cCAStatusTypes.RUNS_ID, event.data.runs)
+		this._set_value(
+			cCAStatusTypes.ACTIVE_ID,
+			event.data.active
+		)
+		this._set_value(
+			cCAStatusTypes.CHANGED_ID,
+			event.data.changed
+		)
+		this._set_value(
+			cCAStatusTypes.RUNS_ID,
+			event.data.runs
+		)
 	}
 
 	_set_value (id, value) {
@@ -113,14 +126,24 @@ class cCAStatusWidgetElement extends HTMLElement {
 	}
 
 	_add_row (tbody, id, label) {
-		const row = document.createElement('tr')
-		const label_cell = document.createElement('td')
-		label_cell.className = 'text-end text-nowrap pe-2'
-		label_cell.style.width = '1%'
+		const row = $('<tr>')[0]
+		const label_cell = $(
+			'<td>',
+			{
+				class: 'text-end text-nowrap pe-2',
+				css: {
+					width: '1%'
+				}
+			}
+		)[0]
 		label_cell.textContent = label
 
-		const value_cell = document.createElement('td')
-		value_cell.dataset.status = id
+		const value_cell = $(
+			'<td>',
+			{
+				'data-status': id
+			}
+		)[0]
 		value_cell.textContent = '??'
 		row.append(
 			label_cell,
@@ -130,23 +153,54 @@ class cCAStatusWidgetElement extends HTMLElement {
 	}
 
 	_init () {
-		const header = document.createElement('div')
-		header.className = 'card-header py-1 px-2'
+		const header = $(
+			'<div>',
+			{
+				class: 'card-header py-1 px-2'
+			}
+		)[0]
 		header.textContent = 'Status'
 
-		const body = document.createElement('div')
-		body.className = 'card-body p-2'
+		const body = $(
+			'<div>',
+			{
+				class: 'card-body p-2'
+			}
+		)[0]
 
-		const table = document.createElement('table')
-		table.className = 'table table-sm table-borderless mb-0'
-		const tbody = document.createElement('tbody')
+		const table = $(
+			'<table>',
+			{
+				class: 'table table-sm table-borderless mb-0'
+			}
+		)[0]
+		const tbody = $('<tbody>')[0]
 		table.append(tbody)
-		this._add_row(tbody, cCAStatusTypes.ACTIVE_ID, 'Active')
-		this._add_row(tbody, cCAStatusTypes.CHANGED_ID, 'Changed')
-		this._add_row(tbody, cCAStatusTypes.RUNS_ID, 'Runs')
-		this._add_row(tbody, cCAStatusTypes.HEAP_ID, 'Heap')
+		this._add_row(
+			tbody,
+			cCAStatusTypes.ACTIVE_ID,
+			'Active'
+		)
+		this._add_row(
+			tbody,
+			cCAStatusTypes.CHANGED_ID,
+			'Changed'
+		)
+		this._add_row(
+			tbody,
+			cCAStatusTypes.RUNS_ID,
+			'Runs'
+		)
+		this._add_row(
+			tbody,
+			cCAStatusTypes.HEAP_ID,
+			'Heap'
+		)
 		body.append(table)
-		this.replaceChildren(header, body)
+		this.replaceChildren(
+			header,
+			body
+		)
 	}
 }
 

@@ -9,8 +9,6 @@ For licenses that allow for commercial use please contact cluck@chickenkatsu.co.
 
 USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 
-uses Jcanvas https://github.com/caleb531/jcanvas/ https://projects.calebevans.me/jcanvas/docs/
-
 **************************************************************************/
 
 /**
@@ -19,13 +17,14 @@ uses Jcanvas https://github.com/caleb531/jcanvas/ https://projects.calebevans.me
 
 // %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 // %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-class cCACanvas extends cJQueryWidgetClass {
+class cCACanvas extends HTMLElement {
+	static _nextId = 1
 	// #################################################################
 	// # Definition
 	// #################################################################
 	CELL_LOAD_DELAY = 50 // milliseconds - fudge factor to delay next grid cycle
 	/** @type {cCAGrid} */ grid = null
-	/** @type {jQuery<HTMLCanvasElement>} */ _canvas = null
+	/** @type {HTMLCanvasElement|null} */ _canvas = null
 	cells_to_draw = 0
 	cells_drawn = 0
 	mouse = {
@@ -47,36 +46,44 @@ class cCACanvas extends cJQueryWidgetClass {
 	// # Constructor
 	// #################################################################`
 	/**
-	 * @param {object} poOptions
-	 * @param {jQuery<HTMLElement>} poElement
+	 * @param {object} poEvent
 	 */
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.options = {
+			base_name: this.getAttribute('base-name'),
+			cols: Number(this.getAttribute('cols')) || 100,
+			rows: Number(this.getAttribute('rows')) || 100,
+			cell_size: Number(this.getAttribute('cell-size')) || 5,
+			interactive: this.getAttribute('interactive') !== 'false'
+		}
+		if (!this.options.base_name)
+			throw new Error('name must be provided')
+
+		if (!this.id)
+			this.id = `ca-canvas-${cCACanvas._nextId++}`
+		this.classList.add(
+			'border',
+			'rounded',
+			'bg-body-tertiary',
+			'p-2',
+			'CACanvas'
 		)
-		// check dependencies
-
-		if (!poOptions.base_name)
-			$.error('name must be provided')
-
-		// set basic stuff
-		poElement.uniqueId()
-		poElement.addClass('border rounded bg-body-tertiary p-2') // css
-		poElement.addClass('CACanvas') // css
 
 		// subscribe to CAEvents (see #set_grid for subscribing to grid events)
 
 		cCAActionEvent.subscribe(
 			//@ts-expect-error
-			poOptions.base_name,
+			this.options.base_name,
 			[cCAActionEvent.actions.ready, cCAActionEvent.notify.import_grid],
 			//@ts-expect-error
 			poEvent => this._onActionEvent(poEvent)
 		)
 		cCAGridEvent.subscribe(
 			//@ts-expect-error
-			poOptions.base_name,
+			this.options.base_name,
 			[cCAGridEvent.notify.done, cCAGridEvent.notify.clear, cCAGridEvent.notify.nochange, cCAGridEvent.notify.repeatPattern],
 			//@ts-expect-error
 			poEvent => this._onGridEvent(poEvent)
@@ -128,14 +135,13 @@ class cCACanvas extends cJQueryWidgetClass {
 	 * @param {cBaseEvent} poEvent
 	 */
 	async _onActionEvent (poEvent) {
-		/** @type {jQuery<HTMLElement>} */ var oElement = this.element
 		const oOptions = this.options
 
 		cDebug.enter()
 		switch (poEvent.action) {
 			case cCAActionEvent.notify.import_grid:
 				if (this._canvas == null)
-					$.error('canvas not initialised yet')
+					throw new Error('canvas not initialised yet')
 
 				/** @type {cCAGrid} */ var oNewGrid = poEvent.data
 				this._set_grid(oNewGrid)
@@ -169,9 +175,18 @@ class cCACanvas extends cJQueryWidgetClass {
 				this._initCanvas()
 				if (!this.mouse_events_set) {
 					// only set #mouse event handler once
-					oElement.mouseup(() => this._onMouseUp())
-					oElement.mousemove(poEvent => this._onMouseMove(poEvent))
-					oElement.mousedown(poEvent => this._onMouseDown(poEvent))
+					this.addEventListener(
+						'mouseup',
+						() => this._onMouseUp()
+					)
+					this.addEventListener(
+						'mousemove',
+						event => this._onMouseMove(event)
+					)
+					this.addEventListener(
+						'mousedown',
+						event => this._onMouseDown(event)
+					)
 					this.mouse_events_set = true
 				}
 
@@ -186,11 +201,11 @@ class cCACanvas extends cJQueryWidgetClass {
 		// update the count of cells drawn
 		this.cells_drawn++
 		if (!this.cells_to_draw)
-			$.error('cells_to_draw count not set')
+			throw new Error('cells_to_draw count not set')
 
 		// when all cells have been drawn, let the grid know that the cells have been consumed
 		if (this.cells_drawn > this.cells_to_draw)
-			$.error('drawn more cells than expected')
+			throw new Error('drawn more cells than expected')
 		if (this.cells_drawn == this.cells_to_draw)
 		// let the grid know that the canvas completed #drawing
 
@@ -213,7 +228,7 @@ class cCACanvas extends cJQueryWidgetClass {
 	}
 
 	//* ***************************************************************
-	/** @param {jQuery.MouseEventBase} poEvent */
+	/** @param {MouseEvent} poEvent */
 	_onMouseDown (poEvent) {
 		if (!this.grid)
 			return
@@ -226,7 +241,7 @@ class cCACanvas extends cJQueryWidgetClass {
 	}
 
 	//* ***************************************************************
-	/** @param {jQuery.MouseEventBase} poEvent */
+	/** @param {MouseEvent} poEvent */
 	_onMouseMove (poEvent) {
 		if (!this.options.interactive)
 			return
@@ -250,7 +265,7 @@ class cCACanvas extends cJQueryWidgetClass {
 	// #################################################################`
 	/**
 	 *
-	 * @param {jQuery.MouseEventBase} poEvent
+	 * @param {MouseEvent} poEvent
 	 * @returns
 	 */
 	_set_one_cell (poEvent) {
@@ -278,13 +293,13 @@ class cCACanvas extends cJQueryWidgetClass {
 	//* ***************************************************************
 	/**
 	 *
-	 * @param {jQuery.MouseEventBase} poEvent
+	 * @param {MouseEvent} poEvent
 	 * @param {boolean} pbChangedOnly
 	 * @returns {MousePos|null}
 	 */
 	_get_cell_rc_from_event (poEvent, pbChangedOnly) {
 		const oOptions = this.options
-		const oCanvas = this._canvas[0]
+		const oCanvas = this._canvas
 		const oBounds = oCanvas.getBoundingClientRect()
 		if (oBounds.width <= 0 || oBounds.height <= 0)
 			return null
@@ -333,9 +348,15 @@ class cCACanvas extends cJQueryWidgetClass {
 	_on_grid_clear () {
 		cDebug.enter()
 
-		if (this._canvas)
-			// @ts-expect-error
-			this._canvas.clearCanvas()
+		if (this._canvas) {
+			const context = this._canvas.getContext('2d')
+			context.clearRect(
+				0,
+				0,
+				this._canvas.width,
+				this._canvas.height
+			)
+		}
 
 		cDebug.leave()
 	}
@@ -364,21 +385,13 @@ class cCACanvas extends cJQueryWidgetClass {
 	//* ***************************************************************
 	_initCanvas () {
 		cDebug.enter()
-		const oElement = this.element
 		const oOptions = this.options
 
 		// create the html5 canvas to draw on
-		oElement.empty()
-		/** @type {jQuery<HTMLCanvasElement>} */ const oCanvas = $('<canvas>')
-		oCanvas.attr(
-			'width',
-			oOptions.cols * oOptions.cell_size
-		)
-		oCanvas.attr(
-			'height',
-			oOptions.rows * oOptions.cell_size
-		)
-		oElement.append(oCanvas)
+		const oCanvas = document.createElement('canvas')
+		oCanvas.width = oOptions.cols * oOptions.cell_size
+		oCanvas.height = oOptions.rows * oOptions.cell_size
+		this.replaceChildren(oCanvas)
 		this._canvas = oCanvas
 
 		// initialise the grid
@@ -402,7 +415,7 @@ class cCACanvas extends cJQueryWidgetClass {
 
 		let oCell
 		if (!paChangedCells)
-			$.error('null changed cells')
+			throw new Error('null changed cells')
 
 		if (paChangedCells.length == 0) {
 			cDebug.warn('no changed cells - nothing to draw')
@@ -457,37 +470,19 @@ class cCACanvas extends cJQueryWidgetClass {
 
 		// ------------------draw
 		const sFill = poCell.value == 0 ? '#fff' : '#000'
-		oCanvas.drawRect({
-			fromCenter: false,
-			fillStyle: sFill,
-			x: ix,
-			y: iy,
-			width: oOptions.cell_size,
-			height: oOptions.cell_size,
-			strokeStyle: 'transparent'
-		})
+		const context = oCanvas.getContext('2d')
+		context.fillStyle = sFill
+		context.fillRect(
+			ix,
+			iy,
+			oOptions.cell_size,
+			oOptions.cell_size
+		)
 		this._count_drawn_cells()
 	}
 }
 
-// %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-// %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-$.widget(
-	'ck.cacanvas',
-	{
-		options: {
-			cols: 100,
-			rows: 100,
-			cell_size: 5,
-			base_name: null,
-			interactive: true
-		},
-
-		_create: function () {
-			new cCACanvas(
-				this.options,
-				this.element
-			) // call the constructor of the class
-		}
-	}
+customElements.define(
+	'ca-canvas',
+	cCACanvas
 )

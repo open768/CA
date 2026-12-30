@@ -1,226 +1,222 @@
 'use strict'
 /**************************************************************************
 Copyright (C) Chicken Katsu 2013-2026
-This code is protected by copyright under the terms of the
+This code is protected by the terms of the
 Creative Commons Attribution 4.0 International License
 https://creativecommons.org/licenses/by/4.0/legalcode
 For licenses that allow for commercial use please contact cluck@chickenkatsu.co.uk
 // USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 **************************************************************************/
-class cIndexWidget extends cJQueryWidgetClass {
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
 
-		// check for classes
+class cIndexWidget extends HTMLElement {
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
 		if (typeof cCARule !== 'function')
-			$.error('missing cCARule class')
+			throw new Error('missing cCARule class')
 
-		if (!poOptions.name)
-			$.error('missing name')
-	}
+		const name = this.getAttribute('name')
+		if (!name)
+			throw new Error('missing name')
 
-	init () {
-		const oOptions = this.options
-		const oElement = this.element
-
-		const sCaName = oOptions.name
-
-		// Settings slide over the page without changing the workspace layout.
-		const sSettingsID = cJquery.child_ID(oElement, 'settings')
-		const sSettingsHeadingID = cJquery.child_ID(oElement, 'settingsHeading')
-		const oSettings = $('<aside>', {
-			class: 'ca-settings-rail flex-shrink-0 align-self-stretch d-flex position-relative',
-			'aria-label': 'Settings'
-		})
-		const oSettingsButton = $('<button>', {
-			type: 'button',
-			class: 'ca-settings-toggle btn btn-outline-secondary d-flex align-items-start justify-content-center',
-			title: 'Open settings',
-			'aria-label': 'Open settings',
-			'data-bs-toggle': 'offcanvas',
-			'data-bs-target': '#' + sSettingsID,
-			'aria-expanded': 'false',
-			'aria-controls': sSettingsID
-		}).html('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>')
-		const oSettingsPanel = $('<div>', {
-			id: sSettingsID,
-			class: 'offcanvas offcanvas-start ca-settings-panel',
-			tabindex: -1,
-			'aria-labelledby': sSettingsHeadingID
-		})
-		oSettingsPanel.on('show.bs.offcanvas hide.bs.offcanvas', poEvent => {
-			const bExpanded = poEvent.type === 'show'
-			const sLabel = bExpanded ? 'Close settings' : 'Open settings'
-			oSettingsButton.attr({
-				'aria-expanded': String(bExpanded),
-				'aria-label': sLabel,
-				title: sLabel
-			})
-		})
-		const oSettingsHeader = $('<div>', { class: 'offcanvas-header' })
-		oSettingsHeader.append($('<h2>', {
-			id: sSettingsHeadingID,
-			class: 'offcanvas-title h5'
-		}).text('Settings'))
-		oSettingsHeader.append($('<button>', {
-			type: 'button',
-			class: 'btn-close',
-			'data-bs-dismiss': 'offcanvas',
-			'aria-label': 'Close settings'
-		}))
-		const oSettingsBody = $('<div>', { class: 'offcanvas-body' })
-		const oLeftCtrlDiv = $('<div>', {
-			id: 'leftControl',
-			width: 350,
-			css: { maxWidth: '100%' }
-		})
-		oLeftCtrlDiv.cacontrolsl({ base_name: sCaName })
-		oSettingsBody.append(oLeftCtrlDiv)
-		const oGridSection = $(
-			'<section>',
-			{
-				class: 'mt-3',
-				'aria-label': 'Grid'
-			}
-		)
-		oGridSection.append($(
-			'<h3>',
-			{
-				class: 'h6 mb-2'
-			}
-		).text('Grid'))
-		const oGridInit = $('<div>')
-		oGridInit.cagridinit({
-			base_name: sCaName
-		})
-		oGridSection.append(oGridInit)
-		oSettingsBody.append(oGridSection)
-		oSettingsPanel.append(oSettingsHeader, oSettingsBody)
-		oSettings.append(oSettingsButton)
-
-		// Analysis workspace: canvas and right controls.
-		const oTopContainer = $('<div>', { class: 'd-flex flex-wrap align-items-start gap-3 position-relative' })
-		oTopContainer.append(oSettings, oSettingsPanel)
-		{
-			var oCell = $(
-				'<div>',
-				{
-					class: 'flex-shrink-0'
-				}
-			)
-			{
-				const oCanvasDiv = $(
-					'<SPAN>',
-					{
-						title: 'this is where the magic happens'
-					}
-				)
-				oCanvasDiv.cacanvas({
-					cols: oOptions.cols,
-					rows: oOptions.rows,
-					cell_size: oOptions.cell_size,
-					base_name: sCaName
-				})
-				oCell.append(oCanvasDiv)
-			}
-
-			oTopContainer.append(oCell)
-
-			// right panel - status, activity and run controls
-			oCell = $(
-				'<div>',
-				{
-					class: 'flex-shrink-0'
-				}
-			)
-			{
-				const oRightCtrlDiv = $(
-					'<DIV>',
-					{
-						width: 240, id: 'rightControl'
-					}
-				)
-				oRightCtrlDiv.cacontrolsr({
-					base_name: sCaName
-				})
-				oCell.append(oRightCtrlDiv)
-				oTopContainer.append(oCell)
-			}
-
-			oElement.append(oTopContainer)
+		this.options = {
+			name,
+			cols: Number(this.getAttribute('cols')) || 100,
+			rows: Number(this.getAttribute('rows')) || 100,
+			cell_size: Number(this.getAttribute('cell-size')) || 5
 		}
-
-		// ----------------------------------------------------------------------------------
-		const oBottomContainer = $(
-			'<div>',
-			{
-				class: 'mt-3'
-			}
-		)
-		{
-			// JSON panel
-			oCell = $(
-				'<div>',
-				{
-					class: 'w-100'
-				}
-			)
-			{
-				const oJsonDiv = $(
-					'<DIV>',
-					{
-						title: 'json will appear here'
-					}
-				)
-				oJsonDiv.cajson({
-					base_name: sCaName
-				})
-				oCell.append(oJsonDiv)
-			}
-
-			oBottomContainer.append(oCell)
-		}
-
-		oElement.append(oBottomContainer)
-
-		// check clipboard
+		this._render()
 		cBrowser.get_clipboard_permissions(true)
-
-		// ---------------informs subscribers that UI is ready -------------------------------
 		cCAActionEvent.fire_event(
-			oOptions.name,
+			name,
 			cCAActionEvent.actions.ready,
 			null
 		)
 	}
+
+	_render () {
+		const {
+			name, cols, rows, cell_size
+		} = this.options
+		const settings_id = `${this.id || 'ca-index'}-settings`
+		const heading_id = `${settings_id}-heading`
+
+		const settings_rail = document.createElement('aside')
+		settings_rail.className = 'ca-settings-rail flex-shrink-0 align-self-stretch d-flex position-relative'
+		settings_rail.setAttribute(
+			'aria-label',
+			'Settings'
+		)
+		const settings_button = document.createElement('button')
+		settings_button.type = 'button'
+		settings_button.className = 'ca-settings-toggle btn btn-outline-secondary d-flex align-items-start justify-content-center'
+		settings_button.title = 'Open settings'
+		settings_button.setAttribute(
+			'aria-label',
+			'Open settings'
+		)
+		settings_button.setAttribute(
+			'data-bs-toggle',
+			'offcanvas'
+		)
+		settings_button.setAttribute(
+			'data-bs-target',
+			`#${settings_id}`
+		)
+		settings_button.setAttribute(
+			'aria-expanded',
+			'false'
+		)
+		settings_button.setAttribute(
+			'aria-controls',
+			settings_id
+		)
+		settings_button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+		settings_rail.append(settings_button)
+
+		const settings_panel = document.createElement('div')
+		settings_panel.id = settings_id
+		settings_panel.className = 'offcanvas offcanvas-start ca-settings-panel'
+		settings_panel.tabIndex = -1
+		settings_panel.setAttribute(
+			'aria-labelledby',
+			heading_id
+		)
+		for (const event_name of ['show.bs.offcanvas', 'hide.bs.offcanvas'])
+			settings_panel.addEventListener(
+				event_name,
+				event => {
+					const expanded = event.type === 'show'
+					const label = expanded ? 'Close settings' : 'Open settings'
+					settings_button.setAttribute(
+						'aria-expanded',
+						String(expanded)
+					)
+					settings_button.setAttribute(
+						'aria-label',
+						label
+					)
+					settings_button.title = label
+				}
+			)
+
+		const settings_header = document.createElement('div')
+		settings_header.className = 'offcanvas-header'
+		const settings_title = document.createElement('h2')
+		settings_title.id = heading_id
+		settings_title.className = 'offcanvas-title h5'
+		settings_title.textContent = 'Settings'
+		settings_header.append(settings_title)
+		const close_button = document.createElement('button')
+		close_button.type = 'button'
+		close_button.className = 'btn-close'
+		close_button.setAttribute(
+			'data-bs-dismiss',
+			'offcanvas'
+		)
+		close_button.setAttribute(
+			'aria-label',
+			'Close settings'
+		)
+		settings_header.append(close_button)
+
+		const settings_body = document.createElement('div')
+		settings_body.className = 'offcanvas-body'
+		const left_controls = document.createElement('ca-controls-left')
+		left_controls.id = 'leftControl'
+		left_controls.style.width = '350px'
+		left_controls.style.maxWidth = '100%'
+		left_controls.setAttribute(
+			'base-name',
+			name
+		)
+		settings_body.append(left_controls)
+
+		const grid_section = document.createElement('section')
+		grid_section.className = 'mt-3'
+		grid_section.setAttribute(
+			'aria-label',
+			'Grid'
+		)
+		const grid_heading = document.createElement('h3')
+		grid_heading.className = 'h6 mb-2'
+		grid_heading.textContent = 'Grid'
+		grid_section.append(grid_heading)
+		const grid_init = document.createElement('ca-grid-init')
+		grid_init.setAttribute(
+			'base-name',
+			name
+		)
+		grid_section.append(grid_init)
+		settings_body.append(grid_section)
+		settings_panel.append(
+			settings_header,
+			settings_body
+		)
+
+		const top_container = document.createElement('div')
+		top_container.className = 'd-flex flex-wrap align-items-start gap-3 position-relative'
+		top_container.append(
+			settings_rail,
+			settings_panel
+		)
+
+		const canvas_cell = document.createElement('div')
+		canvas_cell.className = 'flex-shrink-0'
+		const canvas = document.createElement('ca-canvas')
+		canvas.title = 'this is where the magic happens'
+		canvas.setAttribute(
+			'cols',
+			cols
+		)
+		canvas.setAttribute(
+			'rows',
+			rows
+		)
+		canvas.setAttribute(
+			'cell-size',
+			cell_size
+		)
+		canvas.setAttribute(
+			'base-name',
+			name
+		)
+		canvas_cell.append(canvas)
+		top_container.append(canvas_cell)
+
+		const right_cell = document.createElement('div')
+		right_cell.className = 'flex-shrink-0'
+		const right_controls = document.createElement('ca-controls-right')
+		right_controls.style.width = '240px'
+		right_controls.id = 'rightControl'
+		right_controls.setAttribute(
+			'base-name',
+			name
+		)
+		right_cell.append(right_controls)
+		top_container.append(right_cell)
+
+		const bottom_container = document.createElement('div')
+		bottom_container.className = 'mt-3'
+		const json_cell = document.createElement('div')
+		json_cell.className = 'w-100'
+		const json = document.createElement('ca-json')
+		json.setAttribute(
+			'base-name',
+			name
+		)
+		json.title = 'json will appear here'
+		json_cell.append(json)
+		bottom_container.append(json_cell)
+		this.replaceChildren(
+			top_container,
+			bottom_container
+		)
+	}
 }
 
-// %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-$.widget(
-	'ck.caindex',
-	{
-		// #################################################################
-		// # Definition
-		// #################################################################
-		options: {
-			cols: 100,
-			rows: 100,
-			cell_size: 5,
-			name: null
-		},
-
-		// #################################################################
-		// # Constructor
-		// #################################################################`
-		_create: function () {
-			const oWidget = new cIndexWidget(
-				this.options,
-				this.element
-			)
-			oWidget.init()
-		}
-	}
+customElements.define(
+	'ca-index',
+	cIndexWidget
 )

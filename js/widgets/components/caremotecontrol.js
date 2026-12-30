@@ -75,6 +75,7 @@ class cCARemoteControls extends HTMLElement {
 			this.grid_set = true
 			this._enable_buttons()
 		}
+
 		cDebug.leave()
 	}
 
@@ -88,6 +89,7 @@ class cCARemoteControls extends HTMLElement {
 	async onGridEvent (event) {
 		switch (event.action) {
 			case cCAGridEvent.notify.nochange:
+
 			case cCAGridEvent.notify.repeatPattern:
 				this._enable_controls(false)
 		}
@@ -105,12 +107,16 @@ class cCARemoteControls extends HTMLElement {
 	}
 
 	_add_button (id, icon_path, title, action) {
-		const button = document.createElement('button')
-		button.type = 'button'
-		button.className = 'btn btn-outline-primary ca-playback-control'
-		button.setAttribute('aria-label', title)
-		button.title = title
-		button.dataset.control = id
+		const button = $(
+			'<button>',
+			{
+				type: 'button',
+				class: 'btn btn-outline-primary ca-playback-control',
+				'aria-label': title,
+				title,
+				'data-control': id
+			}
+		)[0]
 		button.disabled = true
 		button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="${icon_path}"/></svg>`
 		button.addEventListener(
@@ -121,12 +127,20 @@ class cCARemoteControls extends HTMLElement {
 	}
 
 	_init () {
-		const header = document.createElement('div')
-		header.className = 'card-header py-1 px-2'
+		const header = $(
+			'<div>',
+			{
+				class: 'card-header py-1 px-2'
+			}
+		)[0]
 		header.textContent = 'Controls'
 
-		const body = document.createElement('div')
-		body.className = 'card-body p-2 d-flex gap-2'
+		const body = $(
+			'<div>',
+			{
+				class: 'card-body p-2 d-flex gap-2'
+			}
+		)[0]
 		body.append(
 			this._add_button(
 				cCARemoteControls.buttonNames.stop,
@@ -147,7 +161,10 @@ class cCARemoteControls extends HTMLElement {
 				cCAActionEvent.control_actions.step
 			)
 		)
-		this.replaceChildren(header, body)
+		this.replaceChildren(
+			header,
+			body
+		)
 	}
 }
 
