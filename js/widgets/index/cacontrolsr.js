@@ -29,14 +29,14 @@ class cCAControlsR extends cJQueryWidgetClass {
 		oElement.addClass('d-flex flex-column gap-2')
 
 		// check dependencies
-		if (!oElement.castatus)
-			$.error('castatus is missing , chack includes')
+		if (!customElements.get('ca-status'))
+			$.error('ca-status is missing, check includes')
 
 		if (!customElements.get('ca-chart'))
 			$.error('ca-chart is missing, check includes')
 
-		if (!oElement.caremotecontrols)
-			$.error('caremotecontrols is missing , chack includes')
+		if (!customElements.get('ca-remote-controls'))
+			$.error('ca-remote-controls is missing, check includes')
 
 		// put something in the widget
 		this._init()
@@ -52,11 +52,9 @@ class cCAControlsR extends cJQueryWidgetClass {
 		oElement = this.element
 
 		// --status-------------------------------------------------
-		oDiv = $('<DIV>')
-		oDiv.castatus({
-			base_name: this.base_name
-		})
-		oElement.append(oDiv)
+		oDiv = document.createElement('ca-status')
+		oDiv.setAttribute('base-name', this.base_name)
+		oElement[0].append(oDiv)
 
 		// ---chart----------------------------------------------------------
 		oDiv = document.createElement('ca-chart')
@@ -64,11 +62,9 @@ class cCAControlsR extends cJQueryWidgetClass {
 		oElement[0].append(oDiv)
 
 		// --controls------------------------------------------------
-		oDiv = $('<DIV>')
-		oDiv.caremotecontrols({
-			base_name: this.base_name
-		})
-		oElement.append(oDiv)
+		oDiv = document.createElement('ca-remote-controls')
+		oDiv.setAttribute('base-name', this.base_name)
+		oElement[0].append(oDiv)
 	}
 }
 

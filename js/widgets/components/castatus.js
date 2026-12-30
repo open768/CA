@@ -15,227 +15,142 @@ class cCAStatusTypes {
 	static HEAP_ID = 'H'
 }
 
-// ###################################################################
-// #
-// ###################################################################
-class cCAStatusWidget extends cJQueryWidgetClass {
+class cCAStatusWidgetElement extends HTMLElement {
 	base_name = null
 	HEAP_INTERVAL = 100
 	heap_timer_running = false
 	stop_heap_timer = false
+	_heap_timeout = null
 
-	//* **************************************************************
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
-		this.base_name = poOptions.base_name
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.base_name = this.getAttribute('base-name')
+		if (!this.base_name)
+			throw new Error('base name not provided')
 
-		// set basic stuff
-		poElement.addClass('card')
-
-		// subscribe to CAEvents
+		this.classList.add('card')
+		this._init()
 		cCACanvasEvent.subscribe(
 			this.base_name,
 			[cCACanvasEvent.actions.grid_status],
-			poEvent => this.onCanvasEvent(poEvent)
+			event => this.onCanvasEvent(event)
 		)
 		cCAActionEvent.subscribe(
 			this.base_name,
 			[cCAActionEvent.actions.control],
-			poEvent => this.onActionEvent(poEvent)
+			event => this.onActionEvent(event)
 		)
-
-		// put something in the widget
-		this._init()
 	}
 
-	//* ***************************************************************************
-	//*
-	//* ***************************************************************************
+	disconnectedCallback () {
+		if (this._heap_timeout !== null)
+			clearTimeout(this._heap_timeout)
+		this._heap_timeout = null
+		this.heap_timer_running = false
+		this.stop_heap_timer = false
+	}
+
 	async onHeapTimer () {
-		const oElement = this.element
+		this._heap_timeout = null
+		if (!this.isConnected)
+			return
 
 		cDebug.write('heap timer running')
+		const heap_bytes = await cBrowser.getHeapMemoryUsed()
+		const heap_value = cCommon.bytesToSize(heap_bytes)
+		this._set_value(cCAStatusTypes.HEAP_ID, heap_value)
+		cDebug.write(`heap: ${heap_value}`)
 
-		// display the heap used
-		const oTarget = cJquery.get_child(
-			oElement,
-			cCAStatusTypes.HEAP_ID
-		)
-		const iHeapBytes = await cBrowser.getHeapMemoryUsed()
-		const sHeapValue = cCommon.bytesToSize(iHeapBytes)
-		oTarget.html(sHeapValue)
-		cDebug.write(`heap: ${sHeapValue}`)
-
-		// next heap timer
-		if (this.stop_heap_timer) {
+		if (this.stop_heap_timer || !this.isConnected) {
 			this.heap_timer_running = false
 			this.stop_heap_timer = false
 		} else {
-			// next timer
-			setTimeout(
+			this._heap_timeout = setTimeout(
 				() => this.onHeapTimer(),
 				this.HEAP_INTERVAL
 			)
-			this.heap_timer_running = true
 		}
 	}
 
-	//* ***************************************************************************
-	//*
-	//* ***************************************************************************
-	async onActionEvent (poEvent) {
-		if (poEvent.action == cCAActionEvent.actions.control) {
-			const iAction = poEvent.data
-			switch (iAction) {
-				case cCAActionEvent.control_actions.play: // start watching the heap when CA is played
-					if (this.heap_timer_running)
-						cDebug.warn('heap timer allready running')
-					else
-						setTimeout(
-							() => this.onHeapTimer(),
-							this.HEAP_INTERVAL
-						)
+	async onActionEvent (event) {
+		if (event.action !== cCAActionEvent.actions.control)
+			return
 
-					break
+		switch (event.data) {
+			case cCAActionEvent.control_actions.play:
+				if (this.heap_timer_running)
+					cDebug.warn('heap timer already running')
+				else {
+					this.heap_timer_running = true
+					this._heap_timeout = setTimeout(
+						() => this.onHeapTimer(),
+						this.HEAP_INTERVAL
+					)
+				}
+				break
 
-				case cCAActionEvent.control_actions.stop:
-					this.stop_heap_timer = true // stop watching heap when stop pressed, or CA stops
-			}
+			case cCAActionEvent.control_actions.stop:
+				this.stop_heap_timer = true
+				break
 		}
 	}
 
-	//* ***************************************************************************
-	async onCanvasEvent (poEvent) {
-		const oElement = this.element
-		let oTarget
+	async onCanvasEvent (event) {
+		if (event.action !== cCACanvasEvent.actions.grid_status || !event.data)
+			return
 
-		switch (poEvent.action) {
-			case cCACanvasEvent.actions.grid_status:
-				if (!poEvent.data)
-					return
-
-				oTarget = cJquery.get_child(
-					oElement,
-					cCAStatusTypes.ACTIVE_ID
-				)
-				oTarget.html(poEvent.data.active)
-				oTarget = cJquery.get_child(
-					oElement,
-					cCAStatusTypes.CHANGED_ID
-				)
-				oTarget.html(poEvent.data.changed)
-				oTarget = cJquery.get_child(
-					oElement,
-					cCAStatusTypes.RUNS_ID
-				)
-				oTarget.html(poEvent.data.runs)
-		}
+		this._set_value(cCAStatusTypes.ACTIVE_ID, event.data.active)
+		this._set_value(cCAStatusTypes.CHANGED_ID, event.data.changed)
+		this._set_value(cCAStatusTypes.RUNS_ID, event.data.runs)
 	}
 
-	//* **************************************************************
-	//* Privates
-	//* **************************************************************
-	_add_row (poTable, psID, psLabel) {
-		const oElement = this.element
-		let oCell, oRow
+	_set_value (id, value) {
+		const target = this.querySelector(`[data-status="${id}"]`)
+		if (target)
+			target.textContent = value
+	}
 
-		oRow = $('<tr>')
-		oCell = $(
-			'<td>',
-			{
-				class: 'text-end text-nowrap pe-2',
-				css: { width: '1%' }
-			}
-		).append(psLabel)
-		oRow.append(oCell)
-		oCell = $(
-			'<td>',
-			{
-				id: cJquery.child_ID(
-					oElement,
-					psID
-				)
-			}
+	_add_row (tbody, id, label) {
+		const row = document.createElement('tr')
+		const label_cell = document.createElement('td')
+		label_cell.className = 'text-end text-nowrap pe-2'
+		label_cell.style.width = '1%'
+		label_cell.textContent = label
+
+		const value_cell = document.createElement('td')
+		value_cell.dataset.status = id
+		value_cell.textContent = '??'
+		row.append(
+			label_cell,
+			value_cell
 		)
-		oCell.append('??')
-		oRow.append(oCell)
-		poTable.append(oRow)
+		tbody.append(row)
 	}
 
 	_init () {
-		let oDiv, oTable
-		const oElement = this.element
+		const header = document.createElement('div')
+		header.className = 'card-header py-1 px-2'
+		header.textContent = 'Status'
 
-		// --create the UI-------------------------------------------------
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-header py-1 px-2'
-			}
-		).append('Status')
-		oElement.append(oDiv)
+		const body = document.createElement('div')
+		body.className = 'card-body p-2'
 
-		oDiv = $(
-			'<DIV>',
-			{
-				class: 'card-body p-2'
-			}
-		)
-		oTable = $(
-			'<Table>',
-			{
-				class: 'table table-sm table-borderless mb-0'
-			}
-		)
-		const oTableBody = $('<tbody>')
-		oTable.append(oTableBody)
-		this._add_row(
-			oTableBody,
-			cCAStatusTypes.ACTIVE_ID,
-			'Active'
-		)
-		this._add_row(
-			oTableBody,
-			cCAStatusTypes.CHANGED_ID,
-			'Changed'
-		)
-		this._add_row(
-			oTableBody,
-			cCAStatusTypes.RUNS_ID,
-			'Runs'
-		)
-		this._add_row(
-			oTableBody,
-			cCAStatusTypes.HEAP_ID,
-			'Heap'
-		)
-		oDiv.append(oTable)
-		oElement.append(oDiv)
+		const table = document.createElement('table')
+		table.className = 'table table-sm table-borderless mb-0'
+		const tbody = document.createElement('tbody')
+		table.append(tbody)
+		this._add_row(tbody, cCAStatusTypes.ACTIVE_ID, 'Active')
+		this._add_row(tbody, cCAStatusTypes.CHANGED_ID, 'Changed')
+		this._add_row(tbody, cCAStatusTypes.RUNS_ID, 'Runs')
+		this._add_row(tbody, cCAStatusTypes.HEAP_ID, 'Heap')
+		body.append(table)
+		this.replaceChildren(header, body)
 	}
 }
 
-// ###################################################################
-// #
-// ###################################################################
-$.widget(
-	'ck.castatus',
-	{
-		options: {
-			base_name: null
-		},
-		_create: function () {
-			// checks
-			const oOptions = this.options
-			if (!oOptions.base_name)
-				$.error('base name not provided')
-
-			new cCAStatusWidget(
-				oOptions,
-				this.element
-			) // call widget constructor
-		}
-	}
+customElements.define(
+	'ca-status',
+	cCAStatusWidgetElement
 )
