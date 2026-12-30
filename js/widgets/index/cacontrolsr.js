@@ -32,8 +32,8 @@ class cCAControlsR extends cJQueryWidgetClass {
 		if (!oElement.castatus)
 			$.error('castatus is missing , chack includes')
 
-		if (!oElement.cachart)
-			$.error('caChart is missing , chack includes')
+		if (!customElements.get('ca-chart'))
+			$.error('ca-chart is missing, check includes')
 
 		if (!oElement.caremotecontrols)
 			$.error('caremotecontrols is missing , chack includes')
@@ -59,11 +59,9 @@ class cCAControlsR extends cJQueryWidgetClass {
 		oElement.append(oDiv)
 
 		// ---chart----------------------------------------------------------
-		oDiv = $('<DIV>')
-		oDiv.cachart({
-			base_name: this.base_name
-		})
-		oElement.append(oDiv)
+		oDiv = document.createElement('ca-chart')
+		oDiv.setAttribute('base-name', this.base_name)
+		oElement[0].append(oDiv)
 
 		// --controls------------------------------------------------
 		oDiv = $('<DIV>')

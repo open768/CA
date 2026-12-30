@@ -7,16 +7,11 @@ https://creativecommons.org/licenses/by/4.0/legalcode
 For licenses that allow for commercial use please contact cluck@chickenkatsu.co.uk
 // USE AT YOUR OWN RISK - NO GUARANTEES OF ANY FORM ARE EITHER EXPRESSED OR IMPLIED
 **************************************************************************/
-// #################################################################
-// # Options
-// #################################################################
-class cCAChart extends cJQueryWidgetClass {
+
+class cCAChart extends HTMLElement {
 	runs = 0
 	vis_data = null
 	chart = null
-	base_name = null
-	CHART_ID = 'UP'
-	/** @type {jQuery<HTMLElement>} */ _chart_element = null
 	_modal_element = null
 	_modal_chart_element = null
 	_modal_chart = null
@@ -24,98 +19,92 @@ class cCAChart extends cJQueryWidgetClass {
 	_popover = null
 	_detail_resize = () => this._resize_detail()
 
-	constructor (poOptions, poElement) {
-		super(
-			poOptions,
-			poElement
-		)
-		// checks
-		if (!poOptions.base_name)
-			$.error('base name not provided')
+	static get observedAttributes () {
+		return ['base-name', 'width', 'height']
+	}
+
+	connectedCallback () {
+		if (this._initialized)
+			return
+		this._initialized = true
+		this.base_name = this.getAttribute('base-name')
+		this.options = {
+			width: Number(this.getAttribute('width')) || 240,
+			height: Number(this.getAttribute('height')) || 100
+		}
+		if (!this.base_name)
+			throw new Error('base name not provided')
 		if (typeof uPlot === 'undefined')
-			$.error('uPlot library is missing! check includes')
+			throw new Error('uPlot library is missing! check includes')
 
-		// store the element
-		this.base_name = poOptions.base_name
-
-		const oElement = this.element
-
-		// basic stuff
-		oElement.addClass('card CAChart')
-		oElement.width(poOptions.width)
-		oElement.attr({
-			role: 'button',
-			tabindex: 0,
-			'aria-haspopup': 'dialog',
-			'aria-label': 'Open activity chart in detail'
-		})
-		oElement.on(
+		this.classList.add(
+			'card',
+			'CAChart'
+		)
+		this.style.width = `${this.options.width}px`
+		this.setAttribute(
+			'role',
+			'button'
+		)
+		this.setAttribute(
+			'tabindex',
+			'0'
+		)
+		this.setAttribute(
+			'aria-haspopup',
+			'dialog'
+		)
+		this.setAttribute(
+			'aria-label',
+			'Open activity chart in detail'
+		)
+		this.addEventListener(
 			'click',
 			() => this._open_detail()
 		)
-		oElement.on(
+		this.addEventListener(
 			'keydown',
-			poEvent => {
-				if (poEvent.target === oElement[0] && (poEvent.key === 'Enter' || poEvent.key === ' ')) {
-					poEvent.preventDefault()
+			event => {
+				if (event.target === this && (event.key === 'Enter' || event.key === ' ')) {
+					event.preventDefault()
 					this._open_detail()
 				}
 			}
 		)
 
-		// put something in the widget
-		oElement.append($(
-			'<div>',
-			{
-				class: 'card-header py-1 px-2'
-			}
-		).text('activity'))
-		const oDiv = $(
-			'<DIV>',
-			{
-				class: 'p-0',
-				id: cJquery.child_ID(
-					oElement,
-					this.CHART_ID
-				)
-			}
+		const header = document.createElement('div')
+		header.className = 'card-header py-1 px-2'
+		header.textContent = 'activity'
+		this._chart_element = document.createElement('div')
+		this._chart_element.className = 'p-0'
+		this._chart_element.style.width = `${this.options.width}px`
+		this.append(
+			header,
+			this._chart_element
 		)
-		oDiv.width(poOptions.width)
-		oElement.append(oDiv)
-		this._chart_element = oDiv
 		this._clear_chart()
 
-		// subscribe to CAEvents
 		cCAActionEvent.subscribe(
 			this.base_name,
 			[cCAActionEvent.actions.grid_init],
-			poEvent => this.onActionEvent(poEvent)
+			event => this.onActionEvent(event)
 		)
 		cCARuleEvent.subscribe(
 			this.base_name,
 			[cCARuleEvent.actions.set_rule],
-			poEvent => this.onRuleEvent(poEvent)
+			event => this.onRuleEvent(event)
 		)
 		cCACanvasEvent.subscribe(
 			this.base_name,
 			[cCACanvasEvent.actions.grid_status],
-			poEvent => this.onCanvasEvent(poEvent)
+			event => this.onCanvasEvent(event)
 		)
 	}
 
-	//* ****************************************************************
-	// # methods
-	//* ****************************************************************
-
-	//* ****************************************************************
 	_create_data () {
-		// check if the data has been previously created
 		if (this.vis_data)
 			return
-
-		const oChartElement = this._chart_element
-		oChartElement.empty()
-		// uPlot expects aligned columns: generation, changed cells, active cells.
+		this._chart_element.replaceChildren()
 		this.vis_data = [[], [], []]
 		this.chart = new uPlot(
 			this._plot_options(
@@ -123,123 +112,108 @@ class cCAChart extends cJQueryWidgetClass {
 				this.options.height
 			),
 			this.vis_data,
-			oChartElement[0]
+			this._chart_element
 		)
 	}
 
-	_plot_options (piWidth, piHeight, pbDetail = false) {
+	_plot_options (width, height, detail = false) {
 		return {
-			width: piWidth,
-			height: piHeight,
+			width, height,
 			legend: {
 				show: false
 			},
-			plugins: [this._point_popover(pbDetail)],
+			plugins: [this._point_popover(detail)],
 			scales: {
 				x: {
 					time: false
 				},
 				y: {
-					range: (poChart, piMin, piMax) => [0, Math.max(
+					range: (chart, min, max) => [0, Math.max(
 						1,
-						piMax
+						max
 					) * 1.1]
 				}
 			},
-			series: [
-				{
-					label: 'Run'
-				},
-				{
-					label: 'changed',
-					stroke: '#3366cc',
-					width: 1
-				},
-				{
-					label: 'active',
-					stroke: '#dc3912',
-					width: 1
-				}
-			],
+			series: [{
+				label: 'Run'
+			}, {
+				label: 'changed', stroke: '#3366cc', width: 1
+			}, {
+				label: 'active', stroke: '#dc3912', width: 1
+			}],
 			axes: [
 				{
-					size: pbDetail ? 48 : 24,
-					label: pbDetail ? 'Run' : undefined,
-					font: pbDetail ? '12px sans-serif' : '10px sans-serif',
-					values: (poChart, paSplits) => paSplits.map(piValue => Number.isInteger(piValue) ? String(piValue) : '')
+					size: detail ? 48 : 24, label: detail ? 'Run' : undefined, font: detail ? '12px sans-serif' : '10px sans-serif', values: (chart, splits) => splits.map(value => Number.isInteger(value) ? String(value) : '')
 				},
 				{
-					size: pbDetail ? 64 : 42,
-					label: pbDetail ? 'Cells' : undefined,
-					space: pbDetail ? 40 : 25,
-					font: pbDetail ? '12px sans-serif' : '10px sans-serif'
+					size: detail ? 64 : 42, label: detail ? 'Cells' : undefined, space: detail ? 40 : 25, font: detail ? '12px sans-serif' : '10px sans-serif'
 				}
 			]
 		}
 	}
 
-	_point_popover (pbDetail) {
-		let oPopover
-		let aValues
-		const fnHide = () => {
-			oPopover.hidden = true
+	_point_popover (detail) {
+		let popover
+		let values
+		const hide = () => {
+			if (popover)
+				popover.hidden = true
 		}
 
 		return {
 			hooks: {
 				init: [() => {
-					oPopover = document.createElement('div')
-					oPopover.className = 'CAChartPopover'
-					oPopover.hidden = true
-					oPopover.setAttribute(
+					popover = document.createElement('div')
+					popover.className = 'CAChartPopover'
+					popover.hidden = true
+					popover.setAttribute(
 						'role',
 						'tooltip'
 					)
-					oPopover.innerHTML = '<div>Run: <strong></strong></div><div class="changed">Changed: <strong></strong></div><div class="active">Active: <strong></strong></div>'
-					aValues = oPopover.querySelectorAll('strong')
-					document.body.append(oPopover)
-					if (!pbDetail)
-						this._popover = oPopover
+					popover.innerHTML = '<div>Run: <strong></strong></div><div class="changed">Changed: <strong></strong></div><div class="active">Active: <strong></strong></div>'
+					values = popover.querySelectorAll('strong')
+					document.body.append(popover)
+					if (!detail)
+						this._popover = popover
 					window.addEventListener(
 						'scroll',
-						fnHide,
+						hide,
 						true
 					)
 				}],
-				setCursor: [poPlot => {
-					const oCursor = poPlot.cursor
-					if (oCursor.idx == null || oCursor.left < 0 || oCursor.top < 0 || (!pbDetail && this._modal_element?.hasClass('show'))) {
-						fnHide()
-						return
+				setCursor: [plot => {
+					const cursor = plot.cursor
+					if (cursor.idx == null || cursor.left < 0 || cursor.top < 0 || (!detail && this._modal_element?.classList.contains('show'))) {
+						hide(); return
 					}
 
-					for (let iSeries = 0; iSeries < 3; iSeries++)
-						aValues[iSeries].textContent = poPlot.data[iSeries][oCursor.idx]
-					oPopover.hidden = false
-					const oBounds = poPlot.over.getBoundingClientRect()
-					oPopover.style.left = `${Math.max(
+					for (let i = 0; i < 3; i++)
+						values[i].textContent = plot.data[i][cursor.idx]
+					popover.hidden = false
+					const bounds = plot.over.getBoundingClientRect()
+					popover.style.left = `${Math.max(
 						8,
 						Math.min(
-							window.innerWidth - oPopover.offsetWidth - 8,
-							oBounds.left + oCursor.left + 12
+							window.innerWidth - popover.offsetWidth - 8,
+							bounds.left + cursor.left + 12
 						)
 					)}px`
-					oPopover.style.top = `${Math.max(
+					popover.style.top = `${Math.max(
 						8,
 						Math.min(
-							window.innerHeight - oPopover.offsetHeight - 8,
-							oBounds.top + oCursor.top + 12
+							window.innerHeight - popover.offsetHeight - 8,
+							bounds.top + cursor.top + 12
 						)
 					)}px`
 				}],
 				destroy: [() => {
 					window.removeEventListener(
 						'scroll',
-						fnHide,
+						hide,
 						true
 					)
-					oPopover.remove()
-					if (!pbDetail)
+					popover.remove()
+					if (!detail)
 						this._popover = null
 				}]
 			}
@@ -250,35 +224,23 @@ class cCAChart extends cJQueryWidgetClass {
 		if (this._popover)
 			this._popover.hidden = true
 		if (!this._modal_element) {
-			const sTitleId = cJquery.child_ID(
-				this.element,
-				'ActivityTitle'
+			const modal = document.createElement('div')
+			modal.className = 'modal fade CAChart'
+			modal.tabIndex = -1
+			modal.setAttribute(
+				'aria-hidden',
+				'true'
 			)
-			this._modal_element = $(
-				'<div>',
-				{
-					class: 'modal fade CAChart',
-					tabindex: -1,
-					'aria-hidden': 'true',
-					'aria-labelledby': sTitleId
-				}
-			).html(`
-				<div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-					<div class="modal-content">
-						<div class="modal-header">
-							<h5 class="modal-title">activity</h5>
-							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-						</div>
-						<div class="modal-body"><div class="CAChartDetail"></div></div>
-					</div>
-				</div>
-			`).appendTo('body')
-			this._modal_element.find('.modal-title').attr(
-				'id',
-				sTitleId
+			const titleId = `CAChartTitle${cCAChart._nextId++}`
+			modal.setAttribute(
+				'aria-labelledby',
+				titleId
 			)
-			this._modal_chart_element = this._modal_element.find('.CAChartDetail')
-			this._modal_element.on(
+			modal.innerHTML = `<div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="${titleId}">activity</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><div class="CAChartDetail"></div></div></div></div>`
+			document.body.append(modal)
+			this._modal_element = modal
+			this._modal_chart_element = modal.querySelector('.CAChartDetail')
+			modal.addEventListener(
 				'shown.bs.modal',
 				() => {
 					this._modal_open = true
@@ -289,7 +251,7 @@ class cCAChart extends cJQueryWidgetClass {
 					)
 				}
 			)
-			this._modal_element.on(
+			modal.addEventListener(
 				'hidden.bs.modal',
 				() => {
 					this._modal_open = false
@@ -298,18 +260,17 @@ class cCAChart extends cJQueryWidgetClass {
 						'resize',
 						this._detail_resize
 					)
-					this.element.trigger('focus')
+					this.focus()
 				}
 			)
 		}
 
-		window.bootstrap.Modal.getOrCreateInstance(this._modal_element[0]).show()
+		window.bootstrap.Modal.getOrCreateInstance(this._modal_element).show()
 	}
 
 	_detail_size () {
 		return {
-			width: this._modal_chart_element[0].clientWidth,
-			height: Math.max(
+			width: this._modal_chart_element.clientWidth, height: Math.max(
 				100,
 				Math.min(
 					480,
@@ -323,21 +284,20 @@ class cCAChart extends cJQueryWidgetClass {
 		if (!this._modal_open)
 			return
 		if (!this.vis_data) {
-			this._modal_chart_element.text('Waiting for Data ...')
-			return
+			this._modal_chart_element.textContent = 'Waiting for Data ...'; return
 		}
 
 		if (!this._modal_chart) {
-			const oSize = this._detail_size()
-			this._modal_chart_element.empty()
+			const size = this._detail_size()
+			this._modal_chart_element.replaceChildren()
 			this._modal_chart = new uPlot(
 				this._plot_options(
-					oSize.width,
-					oSize.height,
+					size.width,
+					size.height,
 					true
 				),
 				this.vis_data,
-				this._modal_chart_element[0]
+				this._modal_chart_element
 			)
 		} else
 			this._modal_chart.setData(this.vis_data)
@@ -347,100 +307,60 @@ class cCAChart extends cJQueryWidgetClass {
 		if (this._modal_chart && this._modal_open)
 			this._modal_chart.setSize(this._detail_size())
 	}
-
 	_clear_detail () {
 		if (this._modal_chart)
 			this._modal_chart.destroy()
 		this._modal_chart = null
 		if (this._modal_chart_element)
-			this._modal_chart_element.text('Waiting for Data ...')
+			this._modal_chart_element.textContent = 'Waiting for Data ...'
 	}
 
-	//* ****************************************************************
-	// # events
-	//* ****************************************************************
-	async onCanvasEvent (poEvent) {
+	async onCanvasEvent (event) {
 		cDebug.enter()
-		switch (poEvent.action) {
-			case cCACanvasEvent.actions.grid_status:
-				// add the data to the data structure and draw
-				cDebug.write('status action')
-				var oData = poEvent.data
-				if (!oData) {
-					cDebug.extra_debug('no data')
-					return
-				}
+		if (event.action === cCACanvasEvent.actions.grid_status) {
+			cDebug.write('status action')
+			if (!event.data) {
+				cDebug.extra_debug('no data'); cDebug.leave(); return
+			}
 
-				this._create_data()
-				this.vis_data[0].push(this.runs)
-				this.vis_data[1].push(oData.changed)
-				this.vis_data[2].push(oData.active)
-				this.chart.setData(this.vis_data)
-				this._render_detail()
-
-				this.runs++
-				break
+			this._create_data()
+			this.vis_data[0].push(this.runs)
+			this.vis_data[1].push(event.data.changed)
+			this.vis_data[2].push(event.data.active)
+			this.chart.setData(this.vis_data)
+			this._render_detail()
+			this.runs++
 		}
 
 		cDebug.leave()
 	}
-
-	//* ****************************************************************
-	async onRuleEvent (poEvent) {
-		cDebug.enter()
-		switch (poEvent.action) {
-			case cCARuleEvent.actions.set_rule:
-				cDebug.write('set_rule action')
-				this._clear_chart()
+	async onRuleEvent (event) {
+		cDebug.enter(); if (event.action === cCARuleEvent.actions.set_rule) {
+			cDebug.write('set_rule action'); this._clear_chart()
 		}
 
 		cDebug.leave()
 	}
-
-	//* ****************************************************************
-	async onActionEvent (poEvent) {
-		cDebug.enter()
-		switch (poEvent.action) {
-			case cCAActionEvent.actions.grid_init:
-				cDebug.write('grid_init action')
-				this._clear_chart()
+	async onActionEvent (event) {
+		cDebug.enter(); if (event.action === cCAActionEvent.actions.grid_init) {
+			cDebug.write('grid_init action'); this._clear_chart()
 		}
 
 		cDebug.leave()
 	}
-
 	_clear_chart () {
 		if (this.chart)
 			this.chart.destroy()
 		this._clear_detail()
-
-		const oChartElement = this._chart_element
 		this.vis_data = null
 		this.chart = null
 		this.runs = 0
-		oChartElement.empty()
-		oChartElement.append('Waiting for Data ...')
+		if (this._chart_element)
+			this._chart_element.textContent = 'Waiting for Data ...'
 	}
 }
-
-// #################################################################
-// # Options
-// #################################################################
-$.widget(
-	'ck.cachart',
-	{
-		options: {
-			width: 240,
-			height: 100,
-			base_name: null
-		},
-
-		//* ****************************************************************
-		_create: function () {
-			new cCAChart(
-				this.options,
-				this.element
-			) // call the class constructor
-		}
-	}
+cCAChart._nextId = 1
+customElements.define(
+	'ca-chart',
+	cCAChart
 )
