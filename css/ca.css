@@ -36,9 +36,58 @@
 	position: absolute;
 	left: 3.75rem;
 	bottom: auto;
+	width: min(400px, calc(100vw - 4.75rem));
 	min-height: 100%;
 	max-width: calc(100% - 3.75rem);
 	box-shadow: var(--bs-box-shadow);
+}
+
+ca-controls-right > ca-status,
+ca-controls-right > ca-chart {
+	min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+	.offcanvas.ca-settings-panel {
+		left: 0;
+		width: 100%;
+		max-width: 100%;
+		border-right: 0;
+	}
+
+	ca-controls-right.d-flex {
+		display: grid !important;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		width: 100% !important;
+		max-width: 100%;
+		align-items: start;
+		gap: 0.5rem;
+	}
+
+	.ca-index > .d-flex.flex-shrink-0:has(> ca-controls-right) {
+		flex: 1 1 100%;
+		min-width: 0;
+	}
+
+	ca-controls-right > ca-status,
+	ca-controls-right > ca-chart {
+		grid-column: auto;
+		width: auto !important;
+		min-width: 0;
+	}
+
+	ca-controls-right > ca-chart > .p-0 {
+		width: 100% !important;
+		min-width: 0;
+	}
+
+	ca-controls-right > ca-chart .uplot {
+		max-width: 100%;
+	}
+
+	ca-controls-right > ca-remote-controls {
+		grid-column: 1 / -1;
+	}
 }
 
 .CACanvas {

@@ -4,12 +4,17 @@
   "version": "1.0.0",
   "description": "A cellular automata simulator",
   "main": "index.html",
+  "scripts": {
+    "test": "node --test tests/*.test.cjs",
+    "test:layout": "node --test tests/layout.test.cjs"
+  },
   "devDependencies": {
     "globals": "^17.3.0"
   },
   "dependencies": {
     "@stylistic/eslint-plugin": "^5.10.0",
     "eslint-plugin-jsdoc": "^62.8.1",
-    "jsbitstream": "^1.0.0"
+    "jsbitstream": "^1.0.0",
+    "playwright": "^1.66.1"
   }
 }
