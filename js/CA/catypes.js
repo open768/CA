@@ -56,6 +56,16 @@ class CARULE_TYPES extends cStaticClass {
 	static random = 5
 }
 
+class CA_RENDERING_MODES extends cStaticClass {
+	static standard = {
+		id: 0, label: 'Standard'
+	}
+
+	static neighbourhood = {
+		id: 1, label: 'Neighbourhood grayscale'
+	}
+}
+
 class CACONSTS extends cStaticClass {
 	static MAX_INPUTS = Math.pow(
 		2,

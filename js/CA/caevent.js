@@ -58,6 +58,7 @@ class cCACanvasEvent extends cBaseEvent {
 	static actions = {
 		grid_status: 'AG',
 		set_grid: 'ASG',
-		import: 'AI'
+		import: 'AI',
+		set_color_mode: 'ACM'
 	}
 }

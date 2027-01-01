@@ -15,7 +15,8 @@ const LEFT_CTRL_IDS = {
 	repeater_ID: 'rei',
 	preset_ID: 'pi',
 	boredom_ID: 'bi',
-	random_ID: 'rni'
+	random_ID: 'rni',
+	rendering_mode_ID: 'rmi'
 }
 
 class cCAControlsL extends HTMLElement {
@@ -81,10 +82,55 @@ class cCAControlsL extends HTMLElement {
 		this._init_repeater(content)
 		this._init_ruleentry(content)
 		this._init_boredom(content)
+		this._init_rendering_mode(content)
 		this.replaceChildren(
 			header,
 			content
 		)
+	}
+
+	_init_rendering_mode (content) {
+		const section = $(
+			'<div>',
+			{
+				class: 'border-top pt-2'
+			}
+		)[0]
+		const id = this._id(LEFT_CTRL_IDS.rendering_mode_ID)
+		const label = $(
+			'<label>',
+			{
+				for: id,
+				class: 'form-label'
+			}
+		)[0]
+		label.textContent = 'Rendering mode'
+		section.append(label)
+
+		const select = $(
+			'<select>',
+			{
+				id,
+				class: 'form-select',
+				'aria-label': 'Rendering mode'
+			}
+		)[0]
+		for (const name in CA_RENDERING_MODES) {
+			const mode = CA_RENDERING_MODES[name]
+			select.append(new Option(
+				mode.label,
+				mode.id
+			))
+		}
+		select.addEventListener('change', () => {
+			cCACanvasEvent.fire_event(
+				this.base_name,
+				cCACanvasEvent.actions.set_color_mode,
+				Number(select.value)
+			)
+		})
+		section.append(select)
+		content.append(section)
 	}
 
 	_init_boredom (content) {

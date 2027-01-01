@@ -88,6 +88,22 @@ class cCACanvas extends HTMLElement {
 			//@ts-expect-error
 			poEvent => this._onGridEvent(poEvent)
 		)
+		cCACanvasEvent.subscribe(
+			this.options.base_name,
+			[cCACanvasEvent.actions.set_color_mode],
+			poEvent => this._onCanvasEvent(poEvent)
+		)
+	}
+
+	_onCanvasEvent (poEvent) {
+		cDebug.enter()
+		switch (poEvent.action){
+			case cCACanvasEvent.actions.set_color_mode:
+				cDebug.write(`setting color mode to ${poEvent.data}` )
+				this.color_mode = poEvent.data
+		}
+
+		cDebug.leave()
 	}
 
 	// #################################################################
