@@ -1,169 +1,170 @@
 .ca-index,
 .ca-editor {
-	display: block;
+  display: block;
 }
 
 .CAControls {
-	width: 220px;
+  width: 220px;
 }
 
 .ca-controls-left-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem;
-	padding: 0.25rem 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
 }
 
 .btn.ca-playback-control {
-	--bs-btn-disabled-color: var(--bs-secondary-color);
-	--bs-btn-disabled-bg: var(--bs-tertiary-bg);
-	--bs-btn-disabled-border-color: var(--bs-border-color);
+  --bs-btn-disabled-color: var(--bs-secondary-color);
+  --bs-btn-disabled-bg: var(--bs-tertiary-bg);
+  --bs-btn-disabled-border-color: var(--bs-border-color);
 }
 
 .ca-settings-rail {
-	width: 2.75rem;
-	z-index: 1046;
+  width: 2.75rem;
+  z-index: 1046;
 }
 
 .ca-settings-toggle {
-	width: 100%;
-	padding: 0.75rem 0.5rem;
+  width: 100%;
+  padding: 0.75rem 0.5rem;
 }
 
 .offcanvas.ca-settings-panel {
-	--bs-offcanvas-transition: transform 450ms cubic-bezier(0.4, 0, 0.2, 1);
-	position: absolute;
-	left: 3.75rem;
-	bottom: auto;
-	width: min(400px, calc(100vw - 4.75rem));
-	min-height: 100%;
-	max-width: calc(100% - 3.75rem);
-	box-shadow: var(--bs-box-shadow);
+  --bs-offcanvas-transition: transform 450ms cubic-bezier(0.4, 0, 0.2, 1);
+  position: absolute;
+  left: 3.75rem;
+  bottom: auto;
+  width: min(400px, calc(100vw - 4.75rem));
+  min-height: 100%;
+  max-width: calc(100% - 3.75rem);
+  box-shadow: var(--bs-box-shadow);
 }
 
-ca-controls-right > ca-status,
-ca-controls-right > ca-chart {
-	min-width: 0;
+ca-status,
+ca-chart {
+  min-width: 0;
 }
 
-@media (max-width: 767.98px) {
-	.offcanvas.ca-settings-panel {
-		left: 0;
-		width: 100%;
-		max-width: 100%;
-		border-right: 0;
-	}
+@media (max-width: 767px) {
+  .offcanvas.ca-settings-panel {
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    border-right: 0;
+  }
 
-	ca-controls-right.d-flex {
-		display: grid !important;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		width: 100% !important;
-		max-width: 100%;
-		align-items: start;
-		gap: 0.5rem;
-	}
+  ca-controls-right.d-flex {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100% !important;
+    max-width: 100%;
+    align-items: start;
+    gap: 0.5rem;
+  }
 
-	.ca-index > .d-flex.flex-shrink-0:has(> ca-controls-right) {
-		flex: 1 1 100%;
-		min-width: 0;
-	}
+  .ca-index > .d-flex.flex-shrink-0:has(> ca-controls-right) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
 
-	ca-controls-right > ca-status,
-	ca-controls-right > ca-chart {
-		grid-column: auto;
-		width: auto !important;
-		min-width: 0;
-	}
+  ca-status,
+  ca-chart {
+    width: auto !important;
+    min-width: 0;
+  }
 
-	ca-controls-right > ca-chart > .p-0 {
-		width: 100% !important;
-		min-width: 0;
-	}
-
-	ca-controls-right > ca-chart .uplot {
-		max-width: 100%;
-	}
-
-	ca-controls-right > ca-remote-controls {
-		grid-column: 1 / -1;
-	}
+  ca-remote-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  ca-chart {
+    grid-column: 1;
+    grid-row: 1;
+    vertical-align: top;
+  }
+  ca-status {
+    grid-column: 2;
+    grid-row: 1;
+    vertical-align: top;
+  }
 }
 
 .CACanvas {
-	outline: 1px solid #ddd;
-	padding: 5px;
-	background: #f0f0f0;
-	display: inline-block;
-	vertical-align: top;
-	min-width: 500px;
-	min-height: 500px;
+  outline: 1px solid #ddd;
+  padding: 5px;
+  background: #f0f0f0;
+  display: inline-block;
+  vertical-align: top;
+  min-width: 500px;
+  min-height: 500px;
 }
 
 .CAChart .u-legend {
-	font-size: 11px;
-	margin: 4px 0;
+  font-size: 11px;
+  margin: 4px 0;
 }
 
 .CAChart[role="button"] {
-	cursor: pointer;
+  cursor: pointer;
 }
 
 .CAChart[role="button"]:focus-visible {
-	outline: 2px solid var(--bs-primary);
-	outline-offset: 2px;
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
 }
 
 .CAChart .u-legend .u-series {
-	margin-right: 8px;
+  margin-right: 8px;
 }
 
 .CAChartPopover {
-	position: fixed;
-	z-index: 1080;
-	pointer-events: none;
-	padding: 8px 10px;
-	border: 1px solid var(--bs-border-color, #ddd);
-	border-radius: 6px;
-	background: var(--bs-body-bg, #fff);
-	color: var(--bs-body-color, #212529);
-	box-shadow: 0 2px 8px #0002;
-	font: 12px/1.5 sans-serif;
-	white-space: nowrap;
+  position: fixed;
+  z-index: 1080;
+  pointer-events: none;
+  padding: 8px 10px;
+  border: 1px solid var(--bs-border-color, #ddd);
+  border-radius: 6px;
+  background: var(--bs-body-bg, #fff);
+  color: var(--bs-body-color, #212529);
+  box-shadow: 0 2px 8px #0002;
+  font: 12px/1.5 sans-serif;
+  white-space: nowrap;
 }
 
 .CAChartPopover .changed {
-	color: #3366cc;
+  color: #3366cc;
 }
 
 .CAChartPopover .active {
-	color: #dc3912;
+  color: #dc3912;
 }
 
 .rule {
-	width: 325px;
-	height: 100px;
-	font-family: courier;
-	font-size: 9px;
+  width: 325px;
+  height: 100px;
+  font-family: courier;
+  font-size: 9px;
 }
 
 .json {
-	width: 100%;
-	height: 200px;
-	font-family: courier;
-	font-size: 7px;
+  width: 100%;
+  height: 200px;
+  font-family: courier;
+  font-size: 7px;
 }
 
 .rule_wide {
-	width: 800px;
+  width: 800px;
 }
 
 .caindex {
-	outline: 1px solid #ddd;
-	display: inline-block;
-	margin: 4px;
+  outline: 1px solid #ddd;
+  display: inline-block;
+  margin: 4px;
 }
 
 .caindexon {
-	outline: 3px solid blue;
+  outline: 3px solid blue;
 }
