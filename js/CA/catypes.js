@@ -61,8 +61,12 @@ class CA_RENDERING_MODES extends cStaticClass {
 		id: 0, label: 'Standard'
 	}
 
-	static neighbourhood = {
+	static neighbourhood_gray = {
 		id: 1, label: 'Neighbourhood grayscale'
+	}
+
+	static bitcount = {
+		id: 2, label: "Bitmap Count"
 	}
 }
 

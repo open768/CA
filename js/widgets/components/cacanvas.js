@@ -496,9 +496,9 @@ class cCACanvas extends HTMLElement {
 		let sFill = '#fff'
 		if (poCell.value != 0)
 			switch (this.color_mode) {
-				case CA_RENDERING_MODES.neighbourhood.id:
+				case CA_RENDERING_MODES.neighbourhood_gray.id:
 					const iNeighbourhood = poCell.get8Bitmap()
-					const iGray = Math.round(iNeighbourhood * 255 / CACONSTS.MAX_INPUTS)
+					const iGray = Math.round(255 * (CACONSTS.MAX_INPUTS - iNeighbourhood) / CACONSTS.MAX_INPUTS)
 					sFill = `rgb(${iGray}, ${iGray}, ${iGray})`
 					break
 
@@ -506,8 +506,15 @@ class cCACanvas extends HTMLElement {
 					sFill = '#000'
 					break
 
-				default:
-					sFill = '#f00'
+				case CA_RENDERING_MODES.bitcount.id:
+					const iBitmap = poCell.get8Bitmap()
+					const iBitCount = cBitmap.count1s(iBitmap)
+					const iBitGray = Math.round(255 * (9 - iBitCount) / 9)
+					sFill = `rgb(${iBitGray}, ${iBitGray}, ${iBitGray})`
+					break
+
+				default:	//unknown colour mode
+					sFill = '#f00' //red
 					break
 			}
 
