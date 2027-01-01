@@ -41,6 +41,7 @@ class cCACanvas extends HTMLElement {
 	}
 
 	mouse_events_set = false
+	color_mode = CA_RENDERING_MODES.standard.id
 
 	// #################################################################
 	// # Constructor
@@ -95,20 +96,27 @@ class cCACanvas extends HTMLElement {
 		)
 	}
 
+	// #################################################################
+	// # events
+	// #################################################################`
+	/**
+	 *
+	 * @param {cBaseEvent} poEvent
+	 */
 	_onCanvasEvent (poEvent) {
 		cDebug.enter()
 		switch (poEvent.action){
 			case cCACanvasEvent.actions.set_color_mode:
 				cDebug.write(`setting color mode to ${poEvent.data}` )
 				this.color_mode = poEvent.data
+				if (this.grid && this._canvas)
+					this._drawFullGrid()
+				break
 		}
 
 		cDebug.leave()
 	}
 
-	// #################################################################
-	// # events
-	// #################################################################`
 	/**
 	 *
 	 * @param {cBaseEvent} poEvent
@@ -485,7 +493,24 @@ class cCACanvas extends HTMLElement {
 		const ix = (iCol - 1) * oOptions.cell_size
 
 		// ------------------draw
-		const sFill = poCell.value == 0 ? '#fff' : '#000'
+		let sFill = '#fff'
+		if (poCell.value != 0)
+			switch (this.color_mode) {
+				case CA_RENDERING_MODES.neighbourhood.id:
+					const iNeighbourhood = poCell.get8Bitmap()
+					const iGray = Math.round(iNeighbourhood * 255 / CACONSTS.MAX_INPUTS)
+					sFill = `rgb(${iGray}, ${iGray}, ${iGray})`
+					break
+
+				case CA_RENDERING_MODES.standard.id:
+					sFill = '#000'
+					break
+
+				default:
+					sFill = '#f00'
+					break
+			}
+
 		const context = oCanvas.getContext('2d')
 		context.fillStyle = sFill
 		context.fillRect(

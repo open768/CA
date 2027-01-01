@@ -25,6 +25,7 @@ class cCAActionEvent extends cBaseEvent {
 class cCARuleEvent extends cBaseEvent {
 	static actions = {
 		update_rule: 'AU',
+		set_boredom: 'ASB',
 		set_rule: 'ASR',
 		status: 'AST'
 	}
