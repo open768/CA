@@ -19,24 +19,52 @@ const LEFT_CTRL_IDS = {
 	rendering_mode_ID: 'rmi'
 }
 
+const CA_CONTROL_TAGS = {
+	rule_presets: 'ca-rule-presets',
+	word_repeater: 'ca-word-repeater',
+	rule_entry: 'ca-rule-entry',
+	boredom_control: 'ca-boredom-control',
+	rendering_mode: 'ca-rendering-mode',
+	controls_left: 'ca-controls-left'
+}
+
+const CA_CONTROL_ATTRIBUTES = {
+	id_prefix: 'id-prefix',
+	base_name: 'base-name'
+}
+
 class cCAControlSection extends HTMLElement {
 	base_name = null
+
+	static register (tag_name, control_class) {
+		customElements.define(
+			tag_name,
+			control_class
+		)
+	}
 
 	connectedCallback () {
 		if (this._initialized)
 			return
 		this._initialized = true
-		this.base_name = this.getAttribute('base-name')
+		this.base_name = this.getAttribute(CA_CONTROL_ATTRIBUTES.base_name)
 		this.classList.add('d-block')
 		this._init()
 	}
 
-	_id (suffix) {
-		return `${this.getAttribute('id-prefix')}${suffix}`
+	_child_id (suffix) {
+		return `${this.getAttribute(CA_CONTROL_ATTRIBUTES.id_prefix)}${suffix}`
 	}
 }
 
 class cCARulePresetsControl extends cCAControlSection {
+	static {
+		cCAControlSection.register(
+			CA_CONTROL_TAGS.rule_presets,
+			this
+		)
+	}
+
 	_init () {
 		const section = $(
 			'<div>',
@@ -44,7 +72,7 @@ class cCARulePresetsControl extends cCAControlSection {
 				class: 'mb-2'
 			}
 		)[0]
-		const id = this._id(LEFT_CTRL_IDS.preset_ID)
+		const id = this._child_id(LEFT_CTRL_IDS.preset_ID)
 		const label = $(
 			'<label>',
 			{
@@ -116,6 +144,13 @@ class cCARulePresetsControl extends cCAControlSection {
 }
 
 class cCARepeaterControl extends cCAControlSection {
+	static {
+		cCAControlSection.register(
+			CA_CONTROL_TAGS.word_repeater,
+			this
+		)
+	}
+
 	_init () {
 		const section = $(
 			'<div>',
@@ -123,7 +158,7 @@ class cCARepeaterControl extends cCAControlSection {
 				class: 'border-top pt-2 mb-2'
 			}
 		)[0]
-		const id = this._id(LEFT_CTRL_IDS.repeater_ID)
+		const id = this._child_id(LEFT_CTRL_IDS.repeater_ID)
 		const label = $(
 			'<label>',
 			{
@@ -168,7 +203,7 @@ class cCARepeaterControl extends cCAControlSection {
 	}
 
 	_onGenerate () {
-		const input = this.querySelector(`#${this._id(LEFT_CTRL_IDS.repeater_ID)}`)
+		const input = this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.repeater_ID)}`)
 		const value = input.value.trim()
 		if (value === '') {
 			alert('empty input string :-(')
@@ -189,6 +224,13 @@ class cCARepeaterControl extends cCAControlSection {
 }
 
 class cCARuleEntryControl extends cCAControlSection {
+	static {
+		cCAControlSection.register(
+			CA_CONTROL_TAGS.rule_entry,
+			this
+		)
+	}
+
 	rule = null
 
 	connectedCallback () {
@@ -210,7 +252,7 @@ class cCARuleEntryControl extends cCAControlSection {
 				class: 'border-top pt-2 mb-2'
 			}
 		)[0]
-		let id = this._id(LEFT_CTRL_IDS.rule_text_ID)
+		let id = this._child_id(LEFT_CTRL_IDS.rule_text_ID)
 		const rule_label = $(
 			'<label>',
 			{
@@ -234,7 +276,7 @@ class cCARuleEntryControl extends cCAControlSection {
 			() => this._onTextareaChange()
 		)
 		section.append(textarea)
-		id = this._id(LEFT_CTRL_IDS.rule_type_id)
+		id = this._child_id(LEFT_CTRL_IDS.rule_type_id)
 		const type_label = $(
 			'<label>',
 			{
@@ -334,14 +376,14 @@ class cCARuleEntryControl extends cCAControlSection {
 	}
 
 	_onSetRuleClick () {
-		const textarea = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`)
-		const rule_type_select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`)
+		const textarea = this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rule_text_ID)}`)
+		const rule_type_select = this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rule_type_id)}`)
 		if (!rule_type_select.value) {
 			alert('choose a rule type to import')
 			return
 		}
 
-		const boredom_select = this.closest('ca-controls-left').querySelector(`#${this._id(LEFT_CTRL_IDS.boredom_ID)}`)
+		const boredom_select = this.closest('ca-controls-left').querySelector(`#${this._child_id(LEFT_CTRL_IDS.boredom_ID)}`)
 		boredom_select.disabled = false
 		const selected = parseInt(rule_type_select.value)
 		/** @type {cCARule} */ let rule
@@ -381,11 +423,11 @@ class cCARuleEntryControl extends cCAControlSection {
 	}
 
 	_onTextareaChange () {
-		const textarea = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`)
-		const select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`)
+		const textarea = this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rule_text_ID)}`)
+		const select = this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rule_type_id)}`)
 		if (select.value && parseInt(select.value) === CARULE_TYPES.base64) {
 			const difference = CACONSTS.CARB_V1_BASE64_LENGTH - textarea.value.length
-			this.closest('ca-controls-left').querySelector(`#${this._id(LEFT_CTRL_IDS.status_ID)}`).textContent = `${difference} chars remaining`
+			this.closest('ca-controls-left').querySelector(`#${this._child_id(LEFT_CTRL_IDS.status_ID)}`).textContent = `${difference} chars remaining`
 		}
 	}
 
@@ -403,14 +445,21 @@ class cCARuleEntryControl extends cCAControlSection {
 			CA_STATES.default_state
 		)
 		this.rule = rule
-		this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_text_ID)}`).value = encoded
+		this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rule_text_ID)}`).value = encoded
 		cBrowser.copy_to_clipboard(encoded)
-		this.querySelector(`#${this._id(LEFT_CTRL_IDS.rule_type_id)}`).value = CARULE_TYPES.base64
+		this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rule_type_id)}`).value = CARULE_TYPES.base64
 		this._onSetRuleClick()
 	}
 }
 
 class cCABoredomControl extends cCAControlSection {
+	static {
+		cCAControlSection.register(
+			CA_CONTROL_TAGS.boredom_control,
+			this
+		)
+	}
+
 	connectedCallback () {
 		super.connectedCallback()
 		if (this._subscribed)
@@ -430,7 +479,7 @@ class cCABoredomControl extends cCAControlSection {
 				class: 'border-top pt-2'
 			}
 		)[0]
-		const id = this._id(LEFT_CTRL_IDS.boredom_ID)
+		const id = this._child_id(LEFT_CTRL_IDS.boredom_ID)
 		const label = $(
 			'<label>',
 			{
@@ -501,13 +550,32 @@ class cCABoredomControl extends cCAControlSection {
 	}
 
 	_onRuleEvent (event) {
-		const select = this.querySelector(`#${this._id(LEFT_CTRL_IDS.boredom_ID)}`)
+		const select = this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.boredom_ID)}`)
 		select.disabled = false
 		select.value = event.data.boredom_count ?? CACONSTS.NO_BOREDOM
 	}
 }
 
 class cCARenderingModeControl extends cCAControlSection {
+	static {
+		cCAControlSection.register(
+			CA_CONTROL_TAGS.rendering_mode,
+			this
+		)
+	}
+
+	connectedCallback () {
+		super.connectedCallback()
+		if (this._subscribed)
+			return
+		this._subscribed = true
+		cCARuleEvent.subscribe(
+			this.base_name,
+			[cCARuleEvent.actions.set_rule],
+			() => this._onRuleSet()
+		)
+	}
+
 	_init () {
 		const section = $(
 			'<div>',
@@ -515,7 +583,7 @@ class cCARenderingModeControl extends cCAControlSection {
 				class: 'border-top pt-2'
 			}
 		)[0]
-		const id = this._id(LEFT_CTRL_IDS.rendering_mode_ID)
+		const id = this._child_id(LEFT_CTRL_IDS.rendering_mode_ID)
 		const label = $(
 			'<label>',
 			{
@@ -530,7 +598,8 @@ class cCARenderingModeControl extends cCAControlSection {
 			{
 				id,
 				class: 'form-select',
-				'aria-label': 'Rendering mode'
+				'aria-label': 'Rendering mode',
+				disabled: true
 			}
 		)[0]
 		for (const name in CA_RENDERING_MODES) {
@@ -552,37 +621,27 @@ class cCARenderingModeControl extends cCAControlSection {
 		section.append(select)
 		this.replaceChildren(section)
 	}
-}
 
-customElements.define(
-	'ca-rule-presets',
-	cCARulePresetsControl
-)
-customElements.define(
-	'ca-word-repeater',
-	cCARepeaterControl
-)
-customElements.define(
-	'ca-rule-entry',
-	cCARuleEntryControl
-)
-customElements.define(
-	'ca-boredom-control',
-	cCABoredomControl
-)
-customElements.define(
-	'ca-rendering-mode',
-	cCARenderingModeControl
-)
+	_onRuleSet () {
+		this.querySelector(`#${this._child_id(LEFT_CTRL_IDS.rendering_mode_ID)}`).disabled = false
+	}
+}
 
 class cCAControlsL extends HTMLElement {
 	base_name = null
+
+	static {
+		cCAControlSection.register(
+			CA_CONTROL_TAGS.controls_left,
+			this
+		)
+	}
 
 	connectedCallback () {
 		if (this._initialized)
 			return
 		this._initialized = true
-		this.base_name = this.getAttribute('base-name')
+		this.base_name = this.getAttribute(CA_CONTROL_ATTRIBUTES.base_name)
 		if (!this.base_name)
 			throw new Error('base name not provided')
 
@@ -593,7 +652,7 @@ class cCAControlsL extends HTMLElement {
 		this._init()
 	}
 
-	_id (suffix) {
+	_child_id (suffix) {
 		return `${this.id}${suffix}`
 	}
 
@@ -601,7 +660,7 @@ class cCAControlsL extends HTMLElement {
 		const header = $(
 			'<div>',
 			{
-				class: 'card-header ca-controls-left-header'
+				class: 'card-header d-flex flex-wrap align-items-center gap-2 py-1 px-2'
 			}
 		)[0]
 		const heading = $('<span>')[0]
@@ -609,7 +668,7 @@ class cCAControlsL extends HTMLElement {
 		const status = $(
 			'<span>',
 			{
-				id: this._id(LEFT_CTRL_IDS.status_ID),
+				id: this._child_id(LEFT_CTRL_IDS.status_ID),
 				class: 'small text-body-secondary',
 				'aria-live': 'polite'
 			}
@@ -628,19 +687,19 @@ class cCAControlsL extends HTMLElement {
 		)[0]
 		const id_prefix = this.id || ''
 		for (const tag of [
-			'ca-rule-presets',
-			'ca-word-repeater',
-			'ca-rule-entry',
-			'ca-boredom-control',
-			'ca-rendering-mode'
+			CA_CONTROL_TAGS.rule_presets,
+			CA_CONTROL_TAGS.word_repeater,
+			CA_CONTROL_TAGS.rule_entry,
+			CA_CONTROL_TAGS.boredom_control,
+			CA_CONTROL_TAGS.rendering_mode
 		]) {
 			const component = document.createElement(tag)
 			component.setAttribute(
-				'id-prefix',
+				CA_CONTROL_ATTRIBUTES.id_prefix,
 				id_prefix
 			)
 			component.setAttribute(
-				'base-name',
+				CA_CONTROL_ATTRIBUTES.base_name,
 				this.base_name
 			)
 			content.append(component)
@@ -652,8 +711,3 @@ class cCAControlsL extends HTMLElement {
 		)
 	}
 }
-
-customElements.define(
-	'ca-controls-left',
-	cCAControlsL
-)

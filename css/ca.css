@@ -7,14 +7,6 @@
   width: 220px;
 }
 
-.ca-controls-left-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-}
-
 .btn.ca-playback-control {
   --bs-btn-disabled-color: var(--bs-secondary-color);
   --bs-btn-disabled-bg: var(--bs-tertiary-bg);
